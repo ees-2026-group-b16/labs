@@ -1,0 +1,239 @@
+\section{Project 1 - Design of an AND gate}
+\label{project_1}
+
+In the first project, we designed and synthesized an AND gate, verifying the circuit's correctness and analyzing the tool's pin assignment, routing and delays. 
+
+\subsection{Functional Behavior}
+
+\begin{figure}[H]
+\centering
+    \begin{minipage}{.25\textwidth}
+        \centering
+        \begin{NiceTabular}{c c | c}
+              a   &   b   &   y   \\ \midrule
+              0   &   0   &   0   \\
+              0   &   1   &   0   \\
+              1   &   0   &   0   \\
+              1   &   1   &   1
+        \end{NiceTabular}
+        \caption{AND gate truth table}
+    \end{minipage}%
+    \begin{minipage}{.75\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/and_waveform.png}
+        \caption{AND waveform from RTL simulation}
+    \end{minipage}
+\end{figure}
+
+The simulation and the truth table are equivalent: the output \(y\) is low for all cases, except when \(a = b = 1\).
+
+\subsection{Resource Usage}
+
+\resourcestable{
+    Logic Elements   &     1     &     1   \\ \hline
+    Registers        &     0     &     0   \\ \hline
+    I/O Pins         &     3     &     3   \\ \hline
+    Memory Bits      &     0     &     0
+}
+
+\hypertarget{ALM_description}{
+Our predictions match the synthesizer's output: the AND truth table is small enough to fit into a single logic element, which, in an Altera Cyclone V ALM (adaptive logic module), contains a 6-Input LUT chained with an adder and a flip-flop \cite{AlteraALMResources}, which is plenty for our 2-input-1-output logic function (only requires a 2-input-1-output LUT). Registers and memory bits are also unused as the function is purely combinational, so no state nor persistence is needed. Finally, the gate uses exactly 3 pins (2 for the input signals, 1 for the output), as expected. 
+}
+
+\subsection{Pin Assignment and Propagation Delays}
+
+In this section, we will test out different pin assignments and logic element placements to see how they affect the propagation delay of the I/O signals across the board.
+
+\vspace{-5px}
+
+\begin{figure}[H]
+\centering
+    \begin{minipage}{.3\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/pin_assignment_fitter.png}
+        \caption{Pin assignment chosen by tool (A)}
+    \end{minipage}%
+    \begin{minipage}{.33\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/pin_assignment_close.png}
+        \caption{Pin assignment with physically close pins (B)}
+    \end{minipage}
+    \begin{minipage}{.3\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/pin_assignment_far.png}
+        \caption{Pin assignment with physically far pins (C)}
+    \end{minipage}
+\end{figure}
+
+\vspace{-25px}
+
+\pinstable{
+    A & \footnotesize{PIN\_AH28} & \footnotesize{PIN\_AC25} & \footnotesize{PIN\_AD25} & \footnotesize{LABCELL\_X88\_Y4\_N0} & Fastest & 6.162 \\ \hline
+    B & \footnotesize{PIN\_AE28} & \footnotesize{PIN\_AF28} & \footnotesize{PIN\_AG28} & \footnotesize{LABCELL\_X88\_Y13\_N0} & Slower & 6.355 \\ \hline
+    C & \footnotesize{PIN\_B1} & \footnotesize{PIN\_AJ1} & \footnotesize{PIN\_AA30} & \footnotesize{MLABCELL\_X28\_Y21\_N0} & Slowest & 10.967
+}
+
+The predictions match the expected outcomes: the pin assignment chosen by the tool (A) prioritizes speed and locality, placing all of the pins in the same I/O block region for easier routing. Our manual pick for close pins (B) is a little worse than that (roughly 2\%), and could potentially be better if we attempted to fit all pins on a single block as well, but since they're still quite close (actually closer than in the previous case) the required amount of routing is still small compared to the worst-case scenario. \\
+
+Before analyzing case C, let's first take a look at the logic element and routing (chosen by tool):
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.5\linewidth]{project_1/logic_element.png}
+  \caption{Logic element (placed in Case A)}
+\end{figure}
+
+\vspace{-18px}
+
+\begin{figure}[H]
+\centering
+    \begin{minipage}{.28\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/routing_fitter.png}
+        \caption{Routing with pins chosen by tool (A)}
+    \end{minipage}%
+    \hspace{5px}
+    \begin{minipage}{.25\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/routing_close.png}
+        \caption{Routing with physically close pins (B)}
+    \end{minipage}%
+    \hspace{5px}
+    \begin{minipage}{.3\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/routing_far.png}
+        \caption{Routing with physically far pins (C)}
+    \end{minipage}
+\end{figure}
+
+The first picture simply reports the details of the logic cell picked by the fitter (which also helps us identify its location through the X\_Y\_ coordinates in the name) and its contents. The logic is obviously identical among the three (since we are still synthesizing an AND gate) and, as previously mentioned, consists of a single combinational block (seen as "Top Combinational" in the resource editor), with $a = \texttt{!DATAC}$ being fed as selection signal to the output multiplexer and $b = \texttt{!DATAE}$ instead driving the combinational blocks \texttt{F0-3}. \\
+The 4x1 output multiplexer is driven with $a$ only, while the other selection bit is left "Disconnected" (floating). Luckily, this does not affect the output of the logic function, as the LUTs' logic is mirrored such that \texttt{F0} = \texttt{F2} and \texttt{F1} = \texttt{F3}, meaning that the floating bit can be either 0 or 1 without altering the result. \\
+With these assumptions, we can build the following truth table:
+
+\begin{center}
+\begin{NiceTabular}{c c c | c}
+      \texttt{!DATAE} = a   &   LUT                           & \texttt{!DATAC} = b   &   y   \\ \midrule
+      0                     &   \texttt{F0} = !mux\_c = !b    & 0                     &   1   \\
+      0                     &   \texttt{F0} = !mux\_c = !b    & 1                     &   0   \\
+      1                     &   \texttt{F1} = GND             & /                     &   0
+\end{NiceTabular}
+\end{center}
+
+Which is the output of an AND gate... inverted. We believe this is because the I/O inversion description in the connectivity table of the resource property editor is a little misleading (it is stated as Inverted = "False" for both inputs, which leads us to believe, for example, that \texttt{!DATAC} = b rather than !b). \\
+In fact, if we assume that \texttt{!DATAC} = !b and \texttt{!DATAE} = !a, the result becomes $y = b$ when $a = 1$ (and 0 otherwise), which corresponds exactly to the correct logic function. \\
+
+Moving on, the pictures on the second row instead display red highlights of the programmable interconnection arrays (local, row and column) which are activated to route the signal from the I/O blocks to the required logic element. \\
+We can observe how there is little change between case A and B: we only activate an additional column interconnection in order to route the signal to the I/O block below, which is used for the input pin $a$. As a reminder, activating further interconnections increases the delay as we're increasing the size and segments of the switch matrix, which introduces parasitic capacitances/resistances for each pass transistor that the signal is being routed through. \\
+The difference is massive instead when it comes to case C: we now route the signal through multiple row and column interconnections since the pins are located on opposite ends of the board, therefore increasing the worst-case $tp_d$ by almost 80\% compared to before! \\
+
+We expect that, if we also manually displace the logic element to an unfavorable location (far away from all three pins), the result will get even worse. We tried it (with editing mode set to "Assignment"), and of course:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.3\linewidth]{project_1/routing_le_moved.png}
+  
+  \centering
+  \includegraphics[width=.3\linewidth]{project_1/prop_delay_le_moved.png}
+  \caption{
+    Logic element manually moved far away from all pins \\
+    Final $tp_d = 13.572 \text{ns}$, roughly 120\% slower than the fitter! 
+  }
+\end{figure}
+
+\break
+
+\subsection{Timing Constraints}
+
+Finally, we experimented with different delay constraints to check whether more stringent requirements would lead to different pin placements/routing:
+
+
+\begin{figure}[H]
+    \begin{center}
+    \begin{minipage}{.23\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/timing_constraints_14ns.png}
+        \caption{Logic element with \\ Max $tp_d = 14\text{ns}$}
+    \end{minipage}%
+    \hspace{5px}
+    \begin{minipage}{.23\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/timing_constraints_12ns.png}
+        \caption{Logic element with \\ Max $tp_d = 12\text{ns}$}
+    \end{minipage}%
+    \hspace{5px}
+    \begin{minipage}{.23\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/timing_constraints_10ns.png}
+        \caption{Logic element with \\ Max $tp_d = 10\text{ns}$}
+    \end{minipage}%
+    \hspace{5px}
+    \begin{minipage}{.23\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_1/timing_constraints_8ns.png}
+        \caption{Logic element with \\ Max $tp_d = 8\text{ns}$}
+    \end{minipage}
+    \end{center}
+\end{figure}
+
+\vspace{-35px}
+
+\timingtable{
+    14 & 6.037 & 6.094 & 5.947 & 6.035 & 7.906 & Yes & \shortstack{\\Yes\\a: PIN\_AD29\\b: PIN\_AB27\\y: PIN\_AE29\\LABCELL\_X88\_Y23\_N0} \\ \hline
+    12 & 5.714 & 5.837 & 5.889 & 5.992 & 6.008 & Yes & \shortstack{\\Yes\\a: PIN\_AA30\\b: PIN\_AB30\\y: PIN\_AA28\\LABCELL\_X88\_Y21\_N0} \\ \hline
+    10 & 5.660 & 5.751 & 5.644 & 5.754 & 4.246 & Yes & \shortstack{\\Yes\\a: PIN\_AB26\\b: PIN\_AB22\\y: PIN\_AB23\\LABCELL\_X88\_Y9\_N0} \\ \hline
+    8  & 7.914 & \color{red}{8.238} & \color{red}{9.812} & \color{red}{10.057} & \color{red}{-2.057} & No, failed on everything but a's RR & \shortstack{\\Yes\\a: PIN\_AJ21\\b: PIN\_AJ20\\y: PIN\_AG20\\LABCELL\_X69\_Y1\_N0}
+}
+
+\textbf{Note:} Perhaps there is a bug with Quartus? When the timing is less stringent Quartus optimizes the placement much more and gets down to $\text{Max } tp_d < 6\text{ns}$, whereas for lower values it gives up and places the pins and logic element poorly (on the lower side of the board, which apparently has slower/longer interconnections). You could say it's \textit{slack}ing off...
+
+\break
+
+\subsection{Oscilloscope Measurements}
+
+Finally, we used the board and oscilloscope to verify that our logic was correct.
+
+We first assigned the two inputs to \texttt{SW0-1} and the output to \texttt{LEDR[0]}, verifying that it would only light up when both switches were high:
+
+\begin{figure}[H]
+  \begin{center}
+  \begin{minipage}{.45\textwidth}
+    \centering
+    \includegraphics[width=.9\linewidth]{project_1/timing_constraints_10ns.png}
+    \caption{DE1-SoC board showing 0 at the output, on the LED (\texttt{SW0} low)}
+  \end{minipage}%
+  \hspace{5px}
+  \begin{minipage}{.45\textwidth}
+      \centering
+      \includegraphics[width=.9\linewidth]{project_1/timing_constraints_10ns.png}
+      \caption{DE1-SoC board showing 1 at the output, on the LED (\texttt{SW0-1} high)}
+  \end{minipage}
+  \end{center}
+\end{figure}
+
+\todo{Take pictures on board with LEDs}
+
+Then, we moved $b$'s pin from \texttt{SW1} to the expansion header pin \texttt{GPIO\_10} and the output pin from \texttt{LEDR[0]} to \texttt{GPIO\_11}. We connected the function generator to $b$'s pin and applied a 100kHz square wave, then read both transmitted value and output from the oscilloscope:
+
+\begin{figure}[H]
+  \begin{center}
+  \begin{minipage}{.48\textwidth}
+    \centering
+    \includegraphics[width=.9\linewidth]{project_1/oscilloscope_0.png}
+    \caption{Oscilloscope showing 0 at the output (\texttt{SW0} low)}
+  \end{minipage}%
+  \hspace{5px}
+  \begin{minipage}{.48\textwidth}
+      \centering
+      \includegraphics[width=.9\linewidth]{project_1/oscilloscope_1.png}
+      \caption{Oscilloscope showing 1 at the output (\texttt{SW0} high)}
+  \end{minipage}
+  \end{center}
+\end{figure}
+
+\vspace{-15px}
+
+As expected, the output signal (blue line, \texttt{CH2}) matches the input (the square-wave signal, \texttt{CH1}) when the switch is turned on (is high only during the duty cycle), and is permanently flat when the switch is off. 
+
+\todo{Analyze delay with the oscilloscope (zoom in on edge), explain differences if any}
+
+\break

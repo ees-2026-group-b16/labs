@@ -1,0 +1,1 @@
+{"code":500,"message":"http request [http://politodav:1900/Electronics%20for%20embedded%20systems%20%2801NWMYG%29/laboratory/lab1%20%28FPGA%29/pin_assignment_DE1_SoC.tcl] failure,status: 405 response:","data":null}

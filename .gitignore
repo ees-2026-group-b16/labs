@@ -1,0 +1,7 @@
+**/*.bak
+**/db/
+**/build
+**/incremental_db/
+**/output_files/
+**/simulation/modelsim
+**/*.sof

@@ -1,0 +1,146 @@
+\subsection{Functional Behavior}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{.7\textwidth}
+        \centering
+        \begin{NiceTabular}{c c c | c}
+              EN    &   $\overline{\text{RST\_N}}$      & $\overline{\text{PRESET\_N}}$ & $y_{n+1} [15:0]$  \\ \midrule
+              0     &   /                               & /                             & MEM ($y_n$)       \\
+              1     &   0                               &  0                            &  \text{INVALID}   \\
+              1     &   0                               &  1                            &  0                \\
+              1     &   1                               &  0                            &  0xFFFF           \\
+              1     &   1                               &  1                            &  $y_n + 1$
+        \end{NiceTabular}
+        \caption{Counter truth table at every rising edge of the clock}
+    \end{minipage}%
+    \begin{minipage}{.3\textwidth}
+        \centering
+        \begin{NiceTabular}{c | c}
+              y [15:0]  &   tc      \\ \midrule
+              0xFFFF    &   1       \\
+              /         &   0
+        \end{NiceTabular}
+        \caption{Terminal Count truth table (asynchronous)}
+    \end{minipage}
+    
+    \vspace{10px}
+    
+    \centering
+    \includegraphics[width=1\linewidth]{project_5/counter_waveform.png}
+    \caption{Counter waveform from RTL simulation}
+\end{figure}
+
+
+The simulation matches our expectations:
+\begin{itemize}
+  \item when the enable signal is low (225-250ps), there is no change in the output y (210-250ps)
+  \item when the reset signal is low (150-175ps), the output resets to 0, and stays there until both CLK and reset are high again (150-190ps)
+  \item when the preset signal is low (250-275ps), the counter becomes all 1s (0xFFFF), and the terminal count goes to 1 instantly (250-275ps)
+\end{itemize}
+
+\subsection{Resource Usage}
+
+\subsubsection{Structural}
+
+\resourcestable{
+    Logic Elements   &     47    &     32   \\ \hline
+    Registers        &     0     &     0    \\ \hline
+    I/O Pins         &     21    &     21   \\ \hline
+    Memory Bits      &     0     &     0
+}
+
+Let's start from the easy ones: registers, I/O pins and memory bits. We use no registers nor memory bits as the combinational logic is  implemented completely manually: we define all the interconnections without leveraging the Cyclone's built-in registers or memory unit, therefore the circuit will be completely LUT-based. We expect to use 16 bits for the output + 1 bit for the clock, reset, preset, enable and terminal count, for a total of 21 pins (17 output, 4 input).
+
+Now for the logic elements - we can find an estimate of the required logic elements by estimating the weight of each underlying logic unit in LUTs. For a 16-bit up counter, these are (see \texttt{project\_5/project\_5\_struct.v}):
+\begin{itemize}
+  \item 16 Master-Slave JK Flip-Flops - These are the bulk of the logic. Each implements the following truth table:
+  
+  \vspace{5px}
+
+  \begin{center}
+  \begin{NiceTabular}{c c c c | c c c}
+      $\overline{\text{CLEAR\_N}}$      & $\overline{\text{PRESET\_N}}$     & J          & K        & $Q_{n+1}$   &  $\overline Q_{n+1}$ & \text{Alias}     \\ \midrule
+      0                                 &   0                               & \multicolumn{2}{c}{/} & \multicolumn{2}{c}{/}              & \text{INVALID}   \\
+      0                                 &   1                               & \multicolumn{2}{c}{/} & 0           &  1                   & \\
+      1                                 &   0                               & \multicolumn{2}{c}{/} & 1           &  0                   & \\
+      1                                 &   1                               & 0          & 0        & $Q_n$       &  $\overline Q_n$     & \text{MEMORY} \\
+      1                                 &   1                               & 0          & 1        & 0           &  1                   & \\
+      1                                 &   1                               & 1          & 0        & 1           &  0                   & \\
+      1                                 &   1                               & 1          & 1        & $\overline Q_n$ & $Q$              & \text{TOGGLE}
+    \end{NiceTabular}
+    \end{center}
+  
+  Since there are no optimizations (e.g. the value of $\overline Q$ is not just the NOT of $Q$), it is clear that we need two 4-input-2-output LUT in order to implement a single master-slave JK FF. \\
+  Referring back to the Cyclone V Manual \cite{AlteraALMResources}, sections 1.1.5 and 1.2.1 show how a single ALM can be comprised of up to two 4-input-1-output LUTs (in normal/non-extended mode), 2 logical outputs (to routed or local interconnections) and 1 local-only output. \\
+  This implies that our 4-input-2-output LUTs can fit into a single logic element, putting the total at $16 \cdot 1 = 16$.  
+  
+  \item 14 AND gates for the "toggle"s: \\
+  These are the wires used between the flip flops that are fed into the J/K ports. When the toggle is set to 0 (and both preset and reset are high), the FF enters memory state. When toggle is high, we're signaling to the FF to start counting (enter TOGGLE state). \\
+  As seen in \hyperref[project_1]{\underline{Project 1}}, each AND gate takes 1 logic element to implement, for a total of $14 \cdot 1 = 14$ elements.
+  
+  \item A 16-input AND gate (which is really 16 ANDs in cascade) for the terminal count: \\
+  This is used to check whether we've reached the end of counting. Like in the previous point, we need 1 LE per gate, for a total of 16 elements.
+   
+  \item One AND gate for the "enabled clock", which is fed into each FF. This is how we enter the memory state when EN = 0. 1 logic element.
+\end{itemize}
+
+\vspace{5px}
+
+If we put everything together, our final estimate is $16 + 14 + 16 + 1 = 47$ logic elements, an overshoot from what reported by Quartus. \\
+
+\textbf{Why?} Let's take a look at the chip planner to try and figure out what's happening:
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\linewidth]{project_5/counter_chip_planner_fit.png}
+    \caption{One of the counter's ALMs, shown both in Chip Planner and Resource Editor}
+\end{figure}
+
+This picture is great because it clarifies two things:
+\begin{itemize} 
+  \item Our hypothesis for the LUT usage of the flip flops is correct: we're using both top and bottom combinational units of a single ALM to implement a single function
+  \item There's more: the separate ANDs are also organized in such a way that multiple ones can fit on the same logic unit. Looking at the node name, we can see that, in a single logic element, we're computing both the output of one of the terminal count's AND gates and the output of one of the toggles' (using separate, mutexed combinational blocks, of course). \\
+  Therefore, since we can pack multiple logic functions, we also need to halve the number of considered ALMs for toggles and for the terminal count, resulting in a total of $16 + 7 + 8 + 1 = 32$ logic elements, which is exactly what was reported!
+\end{itemize}
+
+\subsubsection{Behavioral}
+
+The behavioral description is a lot smaller than the structural one, and lets Quartus leverage all of the board resources as it sees fit (pun intended).
+
+\resourcestable{
+    Logic Elements   &     16    &     19   \\ \hline
+    Registers        &     16    &     16   \\ \hline
+    I/O Pins         &     21    &     21   \\ \hline
+    Memory Bits      &     0     &     0
+}
+
+The I/O pins remain unchanged as we're still dealing with a 4-input-17-output logic circuit, and so is the memory, since our state lives inside registers, not memory blocks. \\
+Clearly, on-board registers will be present now (exactly 16, as is necessary for the counter implementation). \\
+This exactly reflects the use of our declared \texttt{output [15:0] y} inside \texttt{project\_5/project\_5\_struct.v}.
+What about the ALMs? We clearly expect them to decrease, as now all they do is handle the combinational logic for the toggles, the terminal count and the clock enable. If we were to just consider those three, we'd end up with an estimate of $8 + 7 + 1 = 16$ logic elements, which falls just 3 short of the reported value. \\
+
+\textbf{What else is there?} For this one, let's also take a look at the RTL Netlist viewer, and see what kind of circuit Quartus generated from our behavioral description:
+
+\begin{figure}[H]
+\centering
+    \begin{minipage}{.45\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_5/counter_beh_rtl.png}
+        \caption{Counter RTL Netlist View \\ (Behavioral)}
+    \end{minipage}%
+    \begin{minipage}{.45\textwidth}
+        \centering
+        \includegraphics[width=.9\linewidth]{project_5/counter_beh_chip_planner.png}
+        \caption{Counter Chip Planner View \\ (Behavioral)}
+    \end{minipage}
+\end{figure}
+
+Besides using the ALM's register, there is another resource that is now enabled: the adders. As previously mentioned, each ALM also contains two built-in binary adders with carry, which can be used to increase our decade counter. So, how do our calculations change? We need to fit:
+\begin{itemize} 
+  \item 16 registers (8 ALMs)
+  \item 16 1-bit ripple-carry adders (8 ALMs)
+  \item $14+16+1 = 31$ AND gates (16 ALMs)
+\end{itemize}
+
+How can we mix and match them to optimize for size? 
