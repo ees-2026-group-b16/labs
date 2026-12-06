@@ -1,0 +1,43 @@
+\documentclass{article}
+
+\usepackage[english]{babel}
+\usepackage[a4paper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+
+\usepackage{
+    tikz,
+    float,
+    import,
+    amsmath,
+    multicol,
+    multirow,
+    graphicx,
+    fancyhdr,
+    booktabs,
+    nicematrix,
+    caption
+}
+\usepackage[table]{xcolor}
+\usepackage[colorlinks=true,allcolors=black]{hyperref}
+
+\graphicspath{ {./attachments} }
+\captionsetup{justification=centering}
+\import{}{fancy.tex}
+\import{}{tables.tex}
+\newcommand{\todo}[1]{%
+    \colorbox{red}{\color{white} TODO:} #1}
+
+\begin{document}
+
+\import{}{cover.tex}
+
+\renewcommand*\contentsname{Overview}
+\tableofcontents
+\break
+
+\import{projects}{project_1.tex} \break
+% \import{projects/project_5}{main.tex} \break
+
+\bibliographystyle{IEEEtran}
+\bibliography{main}
+
+\end{document}
