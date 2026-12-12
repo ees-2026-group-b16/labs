@@ -1,0 +1,53 @@
+\renewcommand{\arraystretch}{1.5}
+\newcommand{\thead}[1]{%
+    \textcolor{white}{\textbf{#1}}}
+\newcolumntype{M}[1]{>{\centering}m{#1}}
+\newcolumntype{L}[1]{>{\centering\arraybackslash}m{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}X}
+
+\newcommand{\resourcestable}[1]{%
+    \begin{center}
+        \setlength{\tabcolsep}{30px}
+        \begin{NiceTabular}{|l c c|}
+            \hline
+            \rowcolor{black!80}
+            \thead{Resource}   &  \thead{Expected}   &  \thead{Reported by Quartus}   \\ \hline
+            #1 \\ \hline
+        \end{NiceTabular}
+    \end{center}
+}
+
+\newcommand{\pinstable}[1]{%
+    \begin{center}
+        \begin{NiceTabular}{|M{30px} M{40px} M{40px} M{40px} M{90px} M{55px} L{60px}|}
+            \hline
+            \rowcolor{black!80}
+            
+            \thead{Case}  &  \thead{Input 1}  &  \thead{Input 2}  &  \thead{Output}  &  \thead{Logic\\Location}  &  \thead{Predicted\\Trend}  &  \thead{\shortstack{\\Worst Case\\ \(tp_d\) (ns)}} \\
+
+            #1 \\ \hline
+        \end{NiceTabular}
+    \end{center}
+}
+
+\newcommand{\timingtable}[1]{%
+    \begin{center}
+        \begin{NiceTabular}{|M{80px} M{20px} M{20px} M{20px} M{20px} M{30px} M{60px} L{100px}|}
+            \hline
+    
+            \rowcolor{black!80}
+            & \multicolumn{4}{c}{\thead{Achieved \(tp_d\) (ns)}} & & &                 \\
+            
+            \rowcolor{black!80}
+             & \multicolumn{2}{c}{\thead{a}} & \multicolumn{2}{c}{\thead{b}} & & &     \\
+    
+            \rowcolor{black!80}
+            \multirow{-3}{*}{\thead{\shortstack{Maximum-delay\\Constraint (ns)}}}       &
+            \thead{RR} & \thead{FF} & \thead{RR} & \thead{FF}                           &
+            \multirow{-3}{*}{\thead{\shortstack{Slack\\(ns)}}}                          &
+            \multirow{-3}{*}{\thead{\shortstack{Constraint\\Met?}}}                     &
+            \multirow{-3}{*}{\thead{\shortstack{Placement/Routing\\Changed?}}}          \\ \hline
+            #1 \\ \hline
+        \end{NiceTabular}
+    \end{center}
+}

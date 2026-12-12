@@ -1,0 +1,37 @@
+\section{Project 1 - UART Register Readback}
+\subsection{Objective and Setup}
+Inspect the hardware UART registers on the DE1-SoC using the Nios II processor.
+The supplied design routes the UART through the FPGA peripheral when SW9 is set
+to 1. Its base address is \reg{0x08001060}. Register addresses are spaced four
+bytes apart. The setup calls for inserting the preloader microSD card before
+power-on, programming the FPGA, and connecting the PC terminal over the
+board's USB UART port. In the BSP, disable the Altera driver for
+\reg{uart\_0} during direct register access and route \reg{stdin},
+\reg{stdout}, and \reg{stderr} to \reg{jtag\_uart\_0} \cite{lab}.
+Capture the initial values before calling \reg{uart\_init}
+(Appendix~\ref{sec:uart-routines}), which changes the register state.
+
+\subsection{Expected and Observed Register Values}
+
+\begin{center}
+  \setlength{\tabcolsep}{10px}
+  \begin{NiceTabular}{|M{70px} M{70px} M{120px} L{70px}|}
+    \hline
+    \rowcolor{black!80}
+    \thead{Register} & \thead{Address} & \thead{Expected} & \thead{Observed} \\ \hline
+    RXDATA & 0x08001060 & \shortstack{\\Data is valid only\\when RRDY=1} & 0x0000 \\ \hline
+    STATUS & 0x08001068 & \shortstack{\\TRDY=1,\\TMT=1,\\RRDY=0\\and error flags clear} & 0x0060 \\ \hline
+    CONTROL & 0x0800106C & \shortstack{\\Zero after reset,\\with interrupts disabled} & 0x0000 \\ \hline
+    DIVISOR & 0x08001070 & \shortstack{\\Default corresponds to 115\,200\\baud (see Project~2)} & 0x01B1 \\ \hline
+  \end{NiceTabular}
+\end{center}
+
+\subsection{Discussion}
+\reg{TXDATA} is write-only. The transmitter accepts bytes through this
+register, and its readiness is reported through \reg{STATUS}
+\cite{intel}. The recorded status word \reg{0x0060} has bits 5
+(\reg{TMT}) and 6 (\reg{TRDY}) set, consistent with an idle transmitter.
+\reg{RRDY} is clear, so the recorded zero in \reg{RXDATA} does not represent
+a newly received byte.
+
+\projectsource{main.c}

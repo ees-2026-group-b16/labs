@@ -1,0 +1,38 @@
+\section{Project 5 - Character Reception Using Polling}
+
+\todo{Show picture of the transmission on the oscilloscope}
+
+\subsection{Method}
+Send characters from the PC terminal at 2\,400 baud, 8E1, with no flow
+control. Poll \reg{RRDY} before reading \reg{RXDATA}. Save \reg{STATUS}
+immediately before and after the read, then print the byte and both status
+values through the JTAG UART. Use the same access sequence as
+\reg{uart\_getc} (Appendix~\ref{sec:uart-routines}), with the snapshots
+around the read and an \reg{0xFF} mask to retain the data byte.
+For a scope trace, probe UARTRX at the top-right pin of the left header and
+trigger once on the falling edge of the start bit \cite{lab}.
+
+\subsection{Expected and Observed Results}
+
+\begin{center}
+  \begin{NiceTabular}{|l Y Y|}
+  \hline
+  \rowcolor{black!80}
+  \thead{Quantity} & \thead{Expected for one isolated byte} & \thead{Observed}\\ \hline
+  Received character & Same as the terminal input & \pending\\ \hline
+  RRDY before read & 1 & \pending\\ \hline
+  RRDY after read & 0, unless another byte has arrived & \pending\\ \hline
+  \end{NiceTabular}
+\end{center}
+
+\todo{Record the character and the two raw status words. Compare the
+UARTRX frame with its ASCII and parity bits.}
+
+\projectfigure{uart-rx.png}{UARTRX capture for the test character.}{fig:p5-rx}
+
+\subsection{Optional Tests}
+\todo{If attempted, record what changed when bypassing RRDY, and when
+adding a delay between reads. For the delayed test, record lost
+characters and whether ROE was set and cleared.}
+
+\projectsource{main.c}
