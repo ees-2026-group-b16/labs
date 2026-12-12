@@ -1,0 +1,57 @@
+\section{Project 3 - UART Transmit Double Buffering}
+\subsection{Method}
+Use 2\,400 baud, 8E1 and no flow control on the PC terminal. Compare one,
+two and three or more immediate \reg{TXDATA} writes with different bytes.
+Save \reg{STATUS} snapshots around the writes and print them afterwards
+through the JTAG UART. Keep the writes consecutive in the two-write and
+overrun tests. Polling \reg{TRDY} between writes would allow the holding register
+to empty and prevent the overrun being tested. Start each trial with an idle
+transmitter and clear any latched error flags. Use \reg{TRDY} (mask
+\reg{0x40}) to identify a free holding register, \reg{TMT} (\reg{0x20})
+to check if the shift register is idle, and \reg{TOE} (\reg{0x10}) to
+identify a write made while the holding register was full \cite{intel}.
+
+\subsection{Terminal Output and Status Flags}
+\noindent\begin{tabularx}{\linewidth}{|l|Y|Y|Y|Y|}
+\hline
+\rowcolor{tablehead}
+\thead{Writes} & \thead{Bytes sent} & \thead{Terminal output} &
+\thead{Status before} & \thead{Status after}\\ \hline
+One & \pending & \pending & \pending & \pending\\ \hline
+Two & \pending & \pending & \pending & \pending\\ \hline
+Three or more & \pending & \pending & \pending & \pending\\ \hline
+\end{tabularx}
+
+\todo{Record the frame count and decode TRDY, TMT and TOE for each case.
+Explain the result using the transmit holding register and shift register.}
+
+\subsection{Oscilloscope Measurements}
+Probe UARTTX at the top-left pin of the left header and connect the
+scope ground to board ground. Arm a single acquisition on the falling
+edge of the start bit. Select a time window that shows every frame in the
+trial \cite{lab}.
+
+An 8E1 frame has 11 bit periods. At 2\,400 baud, the nominal bit period is
+$416.7\,\mu\mathrm{s}$ and the nominal frame duration is $4.583\,\mathrm{ms}$.
+The offsets below refer to the start of each bit relative to the falling
+edge of the start bit. Two adjacent bits at the same level may share a
+single continuous segment on the capture.
+
+\noindent\begin{tabularx}{\linewidth}{|l|Y|Y|}
+\hline
+\rowcolor{tablehead}
+\thead{Quantity} & \thead{Expected at 2\,400 baud} & \thead{Recorded or derived}\\ \hline
+Idle and start voltage & Logic high and logic low & \pending\\ \hline
+Start, LSB, MSB offset ($\mu$s) & $0$, $416.7$, $3333.3$ & \pending\\ \hline
+Parity and stop offset ($\mu$s) & $3750.0$, $4166.7$ & \pending\\ \hline
+Bit period and frequency & $416.7\,\mu$s and $2.4$\,kHz & about $416\,\mu$s (noted), $2.404$\,kHz (derived)\\ \hline
+\end{tabularx}
+
+The recorded pulse width is consistent with one UART bit at the selected
+rate. The frequency is estimated as the reciprocal of that width.
+
+% The second timing note (written as 2.160 us) has no clear pair of edges or
+% confirmed unit. Add it to the offset table only once the capture is identified.
+\projectfigure{uart-tx.png}{UARTTX capture. Add separate captures for multiple writes if available.}{fig:p3-tx}
+
+\projectsource{main.c}
