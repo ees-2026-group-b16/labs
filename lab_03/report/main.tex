@@ -1,0 +1,108 @@
+\documentclass{article}
+
+\usepackage[english]{babel}
+\usepackage[a4paper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
+
+\usepackage{
+  tikz,
+  multicol,
+  multirow,
+  amsmath,
+  graphicx,
+  array,
+  tabularx,
+  listings,
+  fancyhdr,
+  eso-pic,
+  microtype,
+  caption,
+  import,
+  nicematrix
+}
+\usepackage[table]{xcolor}
+\usepackage[colorlinks=true,allcolors=black]{hyperref}
+
+\graphicspath{ {./attachments} }
+\captionsetup{justification=centering}
+\import{}{fancy.tex}
+\import{}{tables.tex}
+\newcommand{\todo}[1]{%
+    \colorbox{red}{\color{white} TODO:} #1}
+
+% Set this to \optionalprojectsfalse to compile only Projects 1--5.
+\newif\ifoptionalprojects
+\optionalprojectsfalse
+
+\colorlet{tablehead}{black!0.80}
+\definecolor{draftgray}{gray}{0.35}
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+\newcommand{\pending}{\textcolor{draftgray}{\textit{Pending}}}
+\newcommand{\optionalpart}{\textit{Optional project.} \todo{Record whether this project was attempted.}}
+\newcommand{\reg}[1]{\texttt{#1}}
+
+\lstset{language=C,basicstyle=\small\ttfamily,breaklines=true,
+        columns=fullflexible,frame=single,showstringspaces=false}
+
+% Refer to files in the current project folder. Use a unique label per figure.
+\newcommand{\projectfigure}[3]{%
+  \begin{figure}[htbp]
+    \centering
+    \IfFileExists{\projectfolder/#1}{%
+      \includegraphics[width=0.85\linewidth,height=0.27\textheight,
+                       keepaspectratio]{\projectfolder/#1}%
+    }{%
+      \fbox{\parbox[c][18mm][c]{0.80\linewidth}{\centering
+        \todo{Add \texttt{\detokenize{#1}} to this project's folder.}}}%
+    }
+    \caption{#2}\label{#3}
+  \end{figure}%
+}
+
+\newcommand{\projectsource}[1]{%
+  \IfFileExists{\projectfolder/#1}{\lstinputlisting{\projectfolder/#1}}{}%
+}
+
+% Each project starts on a fresh page and retains the assignment number.
+\newcommand{\loadproject}[2]{%
+  \clearpage
+  \setcounter{section}{\numexpr#1-1\relax}%
+  \def\projectfolder{projects/#2}%
+  \input{\projectfolder/project.tex}%
+}
+
+\begin{document}
+
+\import{}{cover.tex}
+
+\pagenumbering{arabic}
+\tableofcontents
+\loadproject{1}{01-register-readback}
+\loadproject{2}{02-baud-rate}
+\loadproject{3}{03-transmit-buffering}
+\loadproject{4}{04-transmit-polling}
+\loadproject{5}{05-receive-polling}
+
+\ifoptionalprojects
+  \loadproject{6}{06-high-speed-reception}
+  \loadproject{7}{07-parity-error}
+  \loadproject{8}{08-buffered-input}
+  \loadproject{9}{09-baud-rate-mismatch}
+  \loadproject{10}{10-interrupt-driven-echo}
+  \loadproject{11}{11-uart-driver}
+\fi
+
+\input{common/uart_methods}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\begin{thebibliography}{9}
+\bibitem{lab}
+  Electronics for Embedded Systems, \emph{Third Laboratory Session: Hardware UART
+  Peripheral on the Nios II Processor}, lab instructions, 23--24 November 2026.
+  The cover diagram is adapted from Figure~1.
+\bibitem{intel}
+  Intel, \emph{Embedded Peripherals IP User Guide}, UG-01085, 21 September 2020,
+  Chapter~11, UART Core, pp.~128--143.
+\end{thebibliography}
+\end{document}
