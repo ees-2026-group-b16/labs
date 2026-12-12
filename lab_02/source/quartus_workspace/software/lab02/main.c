@@ -1,0 +1,134 @@
+/*
+ * "Hello World" example.
+ *
+ * This example prints 'Hello from Nios II' to the STDOUT stream. It runs on
+ * the Nios II 'standard', 'full_featured', 'fast', and 'low_cost' example
+ * designs. It runs with or without the MicroC/OS-II RTOS and requires a STDOUT
+ * device in your system's hardware.
+ * The memory footprint of this hosted application is ~69 kbytes by default
+ * using the standard reference design.
+ *
+ * For a reduced footprint version of this template, and an explanation of how
+ * to reduce the memory footprint for a given application, see the
+ * "small_hello_world" template.
+ *
+ */
+
+#include <stdio.h>
+#include <system.h>
+#include <altera_avalon_pio_regs.h>
+
+#define PROJECT_04
+
+#ifdef PROJECT_01
+int main()
+{
+  printf("Hello World!\n");
+  return 0;
+}
+#endif
+
+#ifdef PROJECT_02
+int main()
+{
+  printf("Hello World!\n");
+  return 0;
+}
+#endif
+
+#ifdef PROJECT_03
+int main()
+{
+	int val;
+	/* Read data from pin */
+	val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE);
+	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_UARTTX_BASE, val);
+}
+#endif
+
+#ifdef PROJECT_04
+
+#define BAUD_RATE 57600
+#define NBIT 8
+#define PARITY 0
+#define NSTOPBIT 1
+#define SAMPLING_PIN NIOS_HEADER_CONN_BASE
+#define MAX_TICKS 4294967296
+
+int total_bits = 1 + NBIT + (PARITY != 0 ? 1 : 0) + NSTOPBIT;
+
+/*int decode(int tps, int tpb, int tphb) {
+
+	return result;
+}*/
+
+int main()
+{
+	int val;
+	int cnt = 0;
+	int num_ticks;
+	int result = 0;
+	int nops_count;
+	char parity = 0;
+	IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
+
+	while (1) {
+		IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
+		val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
+		IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
+
+		if (val == 0 || cnt > 0) {
+			if (cnt == 0) {
+				cnt++;
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+			}
+			else if (cnt >= 9) {
+				cnt = 0;
+				printf("%x - %c [PARITY: %x == %x]\n", result, result, parity, val);
+				result = 0;
+				parity = 0;
+			}
+			else {
+				result = result | (val << (cnt - 1));
+				parity = (parity ^ val) & 0x1;
+				cnt++;
+			}
+		}
+	}
+
+	return 0;
+}
+#endif
+
+#ifdef PROJECT_05
+int main()
+{
+  printf("Hello World!\n");
+  return 0;
+}
+#endif
+
+#ifdef PROJECT_06
+int main()
+{
+  printf("Hello World!\n");
+  return 0;
+}
+#endif
+
+#ifdef PROJECT_07
+int main()
+{
+  printf("Hello World!\n");
+  return 0;
+}
+#endif
+
