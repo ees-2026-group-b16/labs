@@ -19,7 +19,7 @@ jobs:
           shopt -s nullglob
           for f in lab_*/report/main.tex; do
             lab="${f%%/*}"
-            make pdf LAB="${lab#lab_}"
+            make dpdf LAB="${lab#lab_}"
           done
 
       - name: Create GitHub release with PDFs
