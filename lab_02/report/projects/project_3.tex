@@ -1,6 +1,78 @@
 \section{Project 3 - Visualizing Serial Characters}
 
-\todo{Take pictures of oscilloscope measurement of multiple characters. Do this for 2/3 baud rates}
+After the inital setup (Project 1), the third project consisted in taking pictures of different characters transmitted via PuTTY over a serial COM port. As instructed, we connected the oscilloscope probe to the header pin \texttt{GPIO\_0} (= \texttt{HPS\_UART\_RX}), and configured terminal emulator to send characters with different configurations (baud rate, parity, etc.). \\
+
+\noindent
+Below are reported several figures, each displaying different characters:
+
+\begin{center}
+
+  300 baud rate, 8 data bits, 1 stop bit, no parity:
+  \begin{figure}[H]
+      \begin{minipage}{.33\textwidth}
+          \centering
+          \includegraphics[width=.9\linewidth]{project_5/uart_a_type_1.png}
+          \caption{Character \texttt{a}}
+      \end{minipage}%
+      \begin{minipage}{.33\textwidth}
+          \centering
+          \includegraphics[width=.9\linewidth]{project_5/uart_b_type_1.png}
+          \caption{Character \texttt{b}}
+      \end{minipage}%
+      \begin{minipage}{.33\textwidth}
+          \centering
+          \includegraphics[width=.9\linewidth]{project_5/uart_c_type_1.png}
+          \caption{Character \texttt{c}}
+      \end{minipage}
+  \end{figure}
+
+  57600 baud rate, 7 data bits, 2 stop bit, even parity:
+  \begin{figure}[H]
+      \begin{minipage}{.33\textwidth}
+          \centering
+          \includegraphics[width=.9\linewidth]{project_5/uart_a_type_2.png}
+          \caption{Character \texttt{a}}
+      \end{minipage}%
+      \begin{minipage}{.33\textwidth}
+          \centering
+          \includegraphics[width=.9\linewidth]{project_5/uart_b_type_2.png}
+          \caption{Character \texttt{b}}
+      \end{minipage}%
+      \begin{minipage}{.33\textwidth}
+          \centering
+          \includegraphics[width=.9\linewidth]{project_5/uart_c_type_2.png}
+          \caption{Character \texttt{c}}
+      \end{minipage}
+  \end{figure}
+
+  115200 baud rate, 8 data bits, 1 stop bit, odd parity:
+  \begin{figure}[H]
+      \begin{minipage}{.33\textwidth}
+          \centering
+          \includegraphics[width=.9\linewidth]{project_5/uart_a_type_3.png}
+          \caption{Character \texttt{a}}
+      \end{minipage}%
+      \begin{minipage}{.33\textwidth}
+          \centering
+          \includegraphics[width=.9\linewidth]{project_5/uart_b_type_3.png}
+          \caption{Character \texttt{b}}
+      \end{minipage}%
+      \begin{minipage}{.33\textwidth}
+          \centering
+          \includegraphics[width=.9\linewidth]{project_5/uart_c_type_3.png}
+          \caption{Character \texttt{c}}
+      \end{minipage}
+  \end{figure}
+\end{center}
+
+\textbf{Note:} We apologize for not taking the pictures directly, but it seems we were too focused on the other parts and forgot about some of the initial ones... \\
+
+As we can observe, each character follows its ASCII encoding, LSB first:
+\begin{itemize}
+  \item \texttt{a} corresponds to 97 (0x61, \texttt{01100001}), and we indeed read the inverse (\texttt{10000110}) at the output. Notice how, on 7 bits, the MSB (zero) is excluded, but that doesn't alter the output. If we were to go down to 6 bits, we wouldn't be able to represent the character at all!
+  \item \texttt{b} corresponds to 98 (0x62, \texttt{01100010}), and we indeed read the inverse (\texttt{01000110}) at the output.
+  \item \texttt{c} corresponds to 99 (0x63, \texttt{01100011}), and we indeed read the inverse (\texttt{11000110}) at the output.
+\end{itemize}
 
 \break
 

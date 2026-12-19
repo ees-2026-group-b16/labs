@@ -4,27 +4,42 @@
 \usepackage[a4paper,top=2cm,bottom=2cm,left=3cm,right=3cm,marginparwidth=1.75cm]{geometry}
 
 \usepackage{
-    tikz,
-    float,
-    import,
-    amsmath,
-    multicol,
-    multirow,
-    graphicx,
-    fancyhdr,
-    booktabs,
-    nicematrix,
-    caption,
-    minted
+  tikz,
+  float,
+  import,
+  amsmath,
+  multicol,
+  multirow,
+  graphicx,
+  fancyhdr,
+  booktabs,
+  nicematrix,
+  caption,
+  minted,
+  url,
+  enumitem,
+  movie15
 }
 \usepackage[table]{xcolor}
 \usepackage[colorlinks=true,allcolors=black]{hyperref}
 
 \graphicspath{ {./attachments} }
 \captionsetup{justification=centering}
+\import{}{tables.tex}
 \import{}{fancy.tex}
 \newcommand{\todo}[1]{%
     \colorbox{red}{\color{white} TODO:} #1}
+\newminted[codeblock]{c}{frame=lines, framesep=2mm, fontsize=\footnotesize, linenos}
+\newminted[asmblock]{asm}{frame=lines, framesep=2mm, fontsize=\footnotesize, linenos}
+\newcommand{\fileinfo}[2]{%
+  \vspace{5px}
+
+  \hspace{-15px} {\footnotesize \texttt{#1 @ #2}}
+
+  \vspace{-10px}
+}
+\newcommand{\sourcepath}{\url{lab_02/source/quartus_workspace/software/lab02}}
+\newcommand{\mainfile}{\sourcepath/main.c}
 
 \begin{document}
 
@@ -39,8 +54,5 @@
 \import{projects}{project_4.tex} \break
 \import{projects}{project_5.tex} \break
 \import{projects}{project_8.tex} \break
-
-\bibliographystyle{IEEEtran}
-\bibliography{main}
 
 \end{document}

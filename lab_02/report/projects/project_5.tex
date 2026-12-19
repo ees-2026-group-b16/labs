@@ -1,12 +1,365 @@
 \section{Project 5 - Upping the Baud}
 
-\todo{Same as project 4, but with different baud rates. Next sections are fun}
+This section is all about finding the upper limits of our approaches, and seeing whether we can keep improving our decoder's throughput!
 
 \subsection{The upper bound}
 
+As previously mentioned, the last approach works well for low baud rates, but fails as soon as we reach $\sim9600 \frac{\text{sym}}{\text{s}}$:
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.3\linewidth]{project_5/uart_sampling_failed.jpg}
+  \caption{Basic decoder failing to sample:\\sampling window overlaps with next bit}
+\end{figure}
+
+\vspace{-5px}
+
+There are several reasons for this behavior, and we will delve into each one in the following sections, but most of them are related to two aspects: code efficiency and hardware limitations. Each additional peripheral round-trip which we introduce generates significant delays in our algorithm, which greatly penalizes the speed at which we can sample. Let's see how we can address that!
+
 \subsection{Can we go faster?}
 
-\subsection{450k Baud Rate}
+\subsubsection{Improving timer usage}
+
+The first optimization we can introduce in order to increase our sampling rate is to reduce the number of times \texttt{alt\_timestamp\_start} and \texttt{alt\_timestamp\_freq} are called, which greatly reduces the delay as we're minimizing the number of round trips from the processor to the timer peripheral. \\
+To be sure, we indeed experimented and found that a single call to \texttt{alt\_timestamp\_start} creates a delay of roughly $5 \mu s$ per call, which is around 5\% of a single bit period! \\
+
+To reduce the number of calls, we can simply keep track of a start timestamp using a variable (\texttt{st}) instead, and comparing the delta from that start in the busy loop, rather than the full timestamp compared to a bit period:
+
+\renewcommand{\tagno}{tag 2.0.1}
+
+\fileinfo{\mainfile}{\tagno}
+\begin{codeblock}[firstnumber=119]
+int val, st = 0;
+while (1) {
+  val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
+  if (val == 0) {
+    if (st > MAX_TICKS) alt_timestamp_start();
+    st = alt_timestamp();
+
+    while (alt_timestamp() < tphb) {}
+
+    for (int i = 0; i < total_bits; i++) {
+      // Decode logic
+      while (alt_timestamp() - st < tpb * i) {}
+    }
+  }
+}
+\end{codeblock}
+
+\subsubsection{"Unrolling" the match loop}
+
+Probably the second most substantial optimization we can introduce is, as also mentioned in the instructions, loop unrolling. Loop unrolling consists in manually expanding the iterations of our for loop into sequential instructions, in order to avoid conditions and jumps which may cause pipeline clearing (=more delays). \\
+
+Rather than manually unrolling all 10+ stages of the loop in C though, we opted for a more complete rewrite which would avoid the for loop entirely while still being compact, using a counter to keep track of the bit being sampled. The final implementation is pretty similar to the previous, yet way faster in terms of performance:
+
+\renewcommand{\tagno}{tag 2.0.2}
+
+\fileinfo{\mainfile}{\tagno}
+\begin{codeblock}[firstnumber=119]
+int val, result = 0, cnt = 0;
+while (1) {
+  val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
+  if (val == 0 || cnt > 0) {
+    IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
+    IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
+    if (cnt == 0) cnt++;
+    else if (cnt >= total_bits - 1) {
+      cnt = 0;
+      printf("%x - %c\n", result, result);
+    }
+    else {
+      result = result | (val << (cnt - 1));
+      cnt++;
+    }
+    alt_timestamp_start();
+    while (alt_timestamp() < tpb) {};
+  }
+}
+\end{codeblock}
+
+With this configuration, we were able to reach up to 57000 $\frac{\text{sym}}{\text{s}}$, essentially removing all branching from the program except for the last busy loop, which is necessary if we want to make the program configurable with different baud rates.
+
+\subsection{Even faster...?}
+
+Unlike the previous, the next sections in this chapter will not be a chronological report of our attempts, but rather a progressive report of what we were able to achieve in terms of performance and program adaptability. We also note that all of the following experiments were made while setting compiler optimizations to the maximum (\texttt{-O3}).
+
+\subsubsection{450k Baud Rate}
+
+\textbf{Analyzing the \texttt{nops}} \\[5px]
+With the previous insights in mind, we thought: if we want to go faster, then we must find a way to keep track of time that doesn't involve the timer, as we had reached a point close to the upper bound of what could be achieved given the peripheral delays. \\
+
+To that purpose, we set out to experiment: what if we could find the exact number of CPU instructions necessary to be executed to introduce a one bit delay? That way, we could have extremely granular control over the sampling intervals, without the timer bottleneck.
+
+We began by adding \texttt{nop}s at the end of the decode block, thinking that the delay between each decode phase would not be so different as to cause issues, like so:
+
+\begin{codeblock}[firstnumber=119]
+while (1) {
+  if (val == 0 || cnt > 0) {
+    // ... Decode logic ...
+    __asm__("nop");
+    __asm__("nop");
+    __asm__("nop");
+  }
+}
+\end{codeblock}
+
+...but that hypothesis very quickly fell short. \\
+We realized that the two delays are not symmetric: the START bit needs a larger amount of nops in order for us to sample in the middle, since its conditional branch has a one-instruction task: increasing the counter by one (see code below). The intermediate bits, on the other hand, need way less delay in order to wait exactly one bit: their conditional branch already has to execute an OR, a left shift, a SUB and finally an ADD to increase the counter before stalling, so the number of nops will obviously be lower. \\
+
+\noindent\textbf{Looking at the assembly} \\[5px]
+To have a better idea of the actual instructions being ran by the CPU, we added the \texttt{-save-temps} compiler flag (under user flags) via the "Project Properties $\rightarrow$ Nios II Application Properties" tab, so it would output the intermediate \texttt{main.s} file being loaded to the CPU:
+
+\renewcommand{\tagno}{tag 2.1.1}
+
+\fileinfo{lab\_02/source/quartus\_workspace/software/lab02/main.s}{\tagno}
+\begin{asmblock}[firstnumber=1]
+; NOP slide
+.LVL4:
+.L6:
+  .loc 1 139 0
+#APP
+#  139 "main.c" 1
+  nop
+; nop-slide follows, excluded for brevity
+
+.LVL6:
+  .loc  1 123 0
+  stwio zero, 0(r16)      ; not showing all of it, but this is how we lower the sampling pin
+                          ; it's a store word IO to the GPIO pin address, 0(r16)!
+
+  ; equivalent to if (val == 0 || cnt > 0)
+  .loc  1 125 0
+  bne   r2, zero, .L12    ; if (val != 0) -> end of loop
+  .loc  1 126 0
+  bne   r3, zero, .L4     ; if (cnt > 0) -> we're at intermediate, jump to .L4
+
+; START bit block
+  .loc  1 127 0
+  movi  r3, 1             ; cnt = 1 (same as cnt++ when cnt = 0, optimized by the compiler)
+
+
+; Intermediate bits
+.L4:
+  .loc  1 135 0
+  addi  r4, r3, -1        ; r4 = cnt - 1
+  sll   r2, r2, r4        ; r2 = val << (cnt - 1)
+
+.LVL2:
+  .loc  1 129 0
+  blt   r19, r3, .L11     ; if (cnt >= (total_bits - 1)) -> don't jump
+                          ; .L11 corresponds to end of while block
+  .loc  1 136 0
+  addi  r3, r3, 1         ; cnt++
+
+.LVL3:
+  .loc  1 135 0
+  or    r6, r6, r2        ; result |= val << (cnt - 1)
+\end{asmblock}
+
+Now we had a much clearer view, and the result was exactly what we predicted: the intermediate block is executing 5 times the instructions (including a branch) as opposed to the start bit block, and we therefore cannot weigh the two delays equally.
+
+This revealed to us, in other words, that the new bottleneck in our process were the intermediate bits, and if we wanted to go as fast as possible, we had to reduce the amount of nops in the intermediate branch to 0, while maintaining the required number of nops in the START bit to start sampling in the middle (hoping it would not shift outside of the bit window over time). \\
+
+\noindent\textbf{The Maximum Baud Rate} \\[5px]
+The simple 5:1 proportion works well in theory, but it isn't entirely accurate: the timing uncertainty can vary based on different things, and especially when dealing with failed branch predictions (pipeline clearing) and peripheral delays (we're still using the GPIO pin to sample, which introduces delays). In order to accurately account for these factors, we'll have to count the executed instructions, and approximate a delay for each (we could be even more precise, and check on the oscilloscope the experimental delay for every single instruction, but we didn't have the time for that...). The best approximation we could come up with was using the number of clock cycles per instruction provided by Altera, and comparing that to the amount of instructions that can fit into a single bit window:
+
+\begin{itemize}
+  \item At 50MHz, each clock cycle takes
+ \[
+   T_{\text{cycle}} = \frac {1} {50 \cdot 10^6} = 20 \text{ ns} 
+ \]
+  \item In the intermediate bit window (\texttt{.L2, .L4, .LVL2} and \texttt{.LVL3} in assembly), the instructions being executed are \texttt{stwio, ldwio, beq, andi, addi, sll, blt, or} and \texttt{br}. As per manual, their weight is as follows:
+
+\begin{center}
+  \begin{NiceTabular}{|M{60px} M{60px} M{40px} M{40px} L{60px}|}
+      \hline
+      \rowcolor{black!80}
+      \thead{Instruction} & \thead{Occurrences} & \thead{No. Cycles} & \thead{Total Cycles} & \thead{Delay (ns)} \\ \hline
+      \texttt{stwio} & 2 & $6+W$ & $12+2W$ & $240+40W$ \\
+      \texttt{ldwio} & 1 & $6+R$ & $6+R$ & $120+20R$ \\
+      \texttt{andi}  & 1 & 6 & 6 & 120 \\
+      \texttt{beq}   & 2 & 6 & 12 & 240 \\
+      \texttt{addi}  & 1 & 6 & 6 & 120 \\
+      \texttt{sll}   & 1 & 7--38 & 7--38 & 140--760 \\
+      \texttt{blt}   & 1 & 6 & 6 & 120 \\
+      \texttt{addi}  & 1 & 6 & 6 & 120 \\
+      \texttt{or}    & 1 & 6 & 6 & 120 \\
+      \texttt{br}    & 1 & 6 & 6 & 120 \\
+      \hline
+      \textbf{Total} & 12 & & 
+      73--104\\+$2W+R$ &
+      \shortstack{\\1460--2080\\+$40W+20R$} \\
+      \hline
+  \end{NiceTabular}
+\end{center}
+
+    Where $W$ and $R$ are the read/write-transfer cycles to the GPIO. For the sake of simplicity, we'll assume that $W=R=1$ (we can read/write in a single cycle). This puts the total bit period at $\left[1520, 2140\right]$, which is really close to our real period of 2.2$\mu s$.
+
+
+  \item This would imply that our baud rate is bound to:
+
+ \[
+   \text{BAUD}_{\text{max}} = \frac {1}{T_{\text{tot,min}}} = \frac {1}{1520 \cdot 10^{-9}} = 657894.7 \text{ } \frac{\text{sym}}{s}
+ \]
+ \[
+   \text{BAUD}_{\text{min}} = \frac {1}{T_{\text{tot,max}}} = \frac {1}{2140 \cdot 10^{-9}} = 467289.7 \text{ } \frac{\text{sym}}{s}
+ \]
+
+\end{itemize}
+
+Experimentally, we found that the baud rate was much closer to the lower bound, meaning that the shift operation took closer to $\sim40$ cycles to complete, and the GPIO transfer cycles may have been slightly higher (should have been measured for higher precision). \\
+
+\noindent\textbf{Balancing the START nops} \\[5px]
+So, finally, how many \texttt{nops} does our START bit require? We want to center the first sample, so we must wait $\frac {T_{\text{bit}}}{2} = 1.1\mu s$. Taking a look at the instructions in the AND:
+
+\begin{center}
+  \begin{NiceTabular}{|M{60px} M{60px} M{40px} M{40px} L{60px}|}
+      \hline
+      \rowcolor{black!80}
+      \thead{Instruction} & \thead{Occurrences} & \thead{No. Cycles} & \thead{Total Cycles} & \thead{Delay (ns)} \\ \hline
+      \texttt{stwio} & 2 & $6+W$ & $12+2W$ & $240+40W$ \\
+      \texttt{ldwio} & 1 & $6+R$ & $6+R$ & $120+20R$ \\
+      \texttt{andi}  & 1 & 6 & 6 & 120 \\
+      \texttt{beq}   & 2 & 6 & 12 & 240 \\
+      \texttt{bne}   & 1 & 6 & 6 & 120 \\
+      \texttt{movi}  & 1 & 6 & 6 & 120 \\
+      \texttt{br}    & 1 & 6 & 6 & 120 \\
+      \hline
+      \textbf{Total} & 9 & & 
+      54\\+$2W+R$ &
+      \shortstack{\\1080\\+$40W+20R$} \\
+      \hline
+  \end{NiceTabular}
+\end{center}
+
+For a total, assuming $W=R=1$, of... $1.14 \mu s$. In theory, we're already centered, but in practice this does not yield the right results. \\
+
+\noindent\textbf{What's going on?} \\[5px]
+The analysis is mathematically sound, but we are not considering a major factor: we are \textbf{not} sampling exactly at the beginning of the frame, but at any point before or after the frame start, given by our polling period. Without repeating the table, we can calculate the polling period as the sum of the delays of \texttt{stwio, ldwio, andi} and \texttt{beq}:
+\[
+  T_{\text{poll}} = 240 + 40W + 120 + 20R + 120 + 240 = 780 \text{ ns}
+\]
+
+\noindent which means that our initial sample may land anywhere between $t_\text{frame} \pm 780 \text { ns}$. \\
+How do we compensate for this delay using \texttt{nop}s?
+\[
+  n_{\text{nops}} = \frac{T_{\text{poll}}}{T_{\text{cycle}} \cdot \text{nop cycles}} = \frac {780 \cdot 10^{-9}}{20 \cdot 10^{-9} \cdot 6} = \frac {780}{120} = 6.5
+\]
+This led us to our final version of the program, with 7 nops in the start block:
+
+\fileinfo{\mainfile}{\tagno}
+\begin{codeblock}[firstnumber=119]
+int val, cnt = 0;
+while (1) {
+  IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
+  val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
+  IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
+
+  if (val == 0 || cnt > 0) {
+    if (cnt == 0) {
+      cnt++;
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+    }
+    else if (cnt >= total_bits - 1) {
+      cnt = 0;
+      printf("%x - %c\n", result, result);
+      result = 0;
+    }
+    else {
+      result = result | (val << (cnt - 1));
+      cnt++;
+    }
+  }
+}
+\end{codeblock}
+
+and finally, our 450k baud rate! What a ride!
+
+\begin{figure}[H]
+\centering
+    \begin{minipage}{.45\textwidth}
+      \includemovie[
+        poster,
+        volume=0,
+        text={\includegraphics[width=200px]{attachments/project_5/450k_baud_splash.jpg}}
+      ]{}{}{attachments/project_5/450k_baud.mp4}
+      \caption{A video of us testing out the decoder, comparing PuTTY with stdout}
+    \end{minipage}%
+    \begin{minipage}{.5\textwidth}
+      \centering
+      \includegraphics[width=.9\linewidth]{project_5/450k_baud_rate.png}
+      \caption{The entire UART frame, shown on the oscilloscope, at 450k baud rate}
+    \end{minipage}
+\end{figure}
+
+\subsubsection{Making it Configurable}
+
+We're not done just yet! We were happy with our results, but there was still one thing we were not satisfied with: the compiler decoder was now tight-fit, and could only work at that precise baud rate. What if we wanted something more generic?
+
+The change is relatively simple: instead of using a hard-coded number of \texttt{nop}s (which would scale terribly at lower rates), we use a "generator" block, which uses a counter and branch in order to create the artificial delay:
+
+\renewcommand{\tagno}{tag 2.1.0}
+
+\fileinfo{\mainfile}{\tagno}
+\begin{codeblock}[firstnumber=119]
+int val, nops_count, cnt = 0;
+while (1) {
+  // ... Sample ...
+  if (val == 0 || cnt > 0) {
+    if (cnt == 0) {
+      cnt++;
+      nops_count = 6;
+      __asm__ __volatile__ (
+        "nop_loop:\n\t"
+        "addi %0, %0, -1\n\t"
+        "bne %0, zero, nop_loop\n\t"
+        : "+r" (nops_count)
+        :
+        : "cc"
+      );
+    }
+    else if (cnt >= total_bits - 1) { 
+      // ... Print the result and reset counter ...
+    }
+    else {
+      result = result | (val << (cnt - 1));
+      cnt++;
+      nops_count = 2;
+      __asm__ __volatile__ (
+        "nop_loop2:\n\t"
+        "addi %0, %0, -1\n\t"
+        "bne %0, zero, nop_loop2\n\t"
+        : "+r" (nops_count)
+        :
+        : "cc"
+      );
+    }
+  }
+}
+\end{codeblock}
+
+\begin{figure}[H]
+\centering
+    \begin{minipage}{200px}
+      \includemovie[
+        poster,
+        volume=0,
+        text={\includegraphics[width=150px,height=150px]{attachments/project_5/325k_baud_splash.jpg}}
+      ]{}{}{attachments/project_5/325k_baud.mp4}\\
+      \centering{(Apologies for the poor video quality)}
+    \end{minipage}%
+    \begin{minipage}{.5\textwidth}
+      This approach obviously has a lower upper-bound baud rate, as we're increasing the amount of instructions per conditional block, but has the advantage of being fully configurable. \\
+      Unfortunately, we didn't have much of a chance to experiment with a dynamic \texttt{nop\_count}, e.g. one that would be computed as a function of the baud rate (derived from statistical analysis, interpolating the points where the initial polling is most likely to land per configuration), due to lack of time, but we think it should be possible to create a decoder that works at least for a distinct set of baud rates with this approach.
+    \end{minipage}
+\end{figure}
+
 
 \break
 
