@@ -18,7 +18,7 @@
 #include <system.h>
 #include <altera_avalon_pio_regs.h>
 
-#define PROJECT_04
+#define PROJECT_05
 
 #ifdef PROJECT_01
 int main()
@@ -116,7 +116,7 @@ int main()
 {
   int total_bits = 1 + NBIT + (PARITY != 0 ? 1 : 0) + NSTOPBIT;
 
-	int val, nops_count, cnt = 0;
+	int val, nops_count, result = 0, cnt = 0;
 	while (1) {
 		IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
 		val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
@@ -125,15 +125,13 @@ int main()
 		if (val == 0 || cnt > 0) {
 			if (cnt == 0) {
 				cnt++;
-				nops_count = 6;
-				__asm__ __volatile__ (
-					"nop_loop:\n\t"
-					"addi %0, %0, -1\n\t"
-					"bne %0, zero, nop_loop\n\t"
-					: "+r" (nops_count)
-					:
-					: "cc"
-				);
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
 			}
 			else if (cnt >= total_bits - 1) {
 				cnt = 0;
@@ -143,15 +141,6 @@ int main()
 			else {
 				result = result | (val << (cnt - 1));
 				cnt++;
-				nops_count = 2;
-				__asm__ __volatile__ (
-					"nop_loop2:\n\t"
-					"addi %0, %0, -1\n\t"
-					"bne %0, zero, nop_loop2\n\t"
-					: "+r" (nops_count)
-					:
-					: "cc"
-				);
 			}
     }
   }
