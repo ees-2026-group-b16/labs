@@ -1,6 +1,77 @@
-\section{Project 8 - Adding parity to our fast decoder}
+\section{Project 8 - Adding Parity}
 
-\todo{Show how adding parity decreases performance and show final output with parity checks}
+The last project consisted in adding parity to our fast decoder, since we would sometimes decode a wrong character at the output. With parity, we were successfully able to achieve a consistent 325k baud rate with error detection!
+
+\renewcommand{\tagno}{tag 2.2.0}
+\fileinfo{\mainfile}{\tagno}
+\begin{codeblock}[firstnumber=183]
+int val, result = 0, cnt = 0, parity = 0;
+while (1) {
+  IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
+  val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
+  IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
+
+  if (val == 0 || cnt > 0) {
+    if (cnt == 0) {
+      cnt++;
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+      __asm__("nop");
+    }
+    else if (cnt >= total_bits) {
+      cnt = 0;
+      printf("%x - %c [PARITY: %x == %x]\n", result, result, parity, val);
+      result = 0;
+      parity = 0;
+    }
+    else {
+      result = result | (val << (cnt - 1));
+      parity = (parity ^ val) & 0x1;   // XOR val and parity, save the last bit
+      cnt++;
+    }
+  }
+}
+\end{codeblock}
+
+\noindent \textbf{Adding the parity} \\[5px]
+Adding the parity required nothing more than one new variable and two operations: a XOR and an AND (excluding the \texttt{movi 0} to reset). Let's take a quick look at the assembly:
+
+\fileinfo{lab\_02/source/quartus\_workspace/software/lab02/main.s}{\tagno}
+\begin{asmblock}[firstnumber=1]
+.L4:
+  ; same as previous code
+  xor  r7, r7, r2
+\end{asmblock}
+
+Surprisingly, the compiler understands that both \texttt{val} and \texttt{parity} are supposed to be single-bit integers, so it automatically strips the "\texttt{\& 0x1}" at the end of the statement! \\
+
+\noindent \textbf{Checking the nops} \\[5px]
+Clearly, we now perform additional operations in our intermediate blocks, so we need to increase the number of nops (from the code snippet, it's gone from 7 to 9). Let's quickly go over why that is:
+
+\begin{center}
+  \begin{NiceTabular}{|M{80px} M{60px} M{40px} M{40px} L{60px}|}
+      \hline
+      \rowcolor{black!80}
+      \thead{Instruction} & \thead{Occurrences} & \thead{No. Cycles} & \thead{Total Cycles} & \thead{Delay (ns)} \\ \hline
+      Previous Total & 12 &  & 73--104\\+$2W+R$ & \shortstack{\\1460--2080\\+$40W+20R$} \\
+      \texttt{xor}   & 1 & 6 & 6 & 120 \\
+      \textbf{New Total} & 13 & & 
+      79--110\\+$2W+R$ &
+      \shortstack{\\1580--2200\\+$40W+20R$} \\
+      \hline
+  \end{NiceTabular}
+\end{center}
+
+ \[
+   \text{BAUD}_{\text{min}} = \frac {1}{T_{\text{tot,max}}} = \frac {1}{2200\cdot 10^{-9}} = 454545.5 \text{ } \frac{\text{sym}}{s}
+ \]
+
 
 \break
 

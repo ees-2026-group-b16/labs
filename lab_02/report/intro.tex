@@ -1,2 +1,13 @@
 \section{Introduction}
 
+The goal of this lab was to design and implement a software-based UART (Universal Asynchronous Receiver-Transmitter) on the DE1-SoC board, using the Nios II processor implemented in the FPGA. The main objective was to establish serial communication between a terminal emulator and the development board using the UART protocol, without relying on dedicated on-board peripheral. Instead, we read the incoming serial signal directly through a GPIO input pin and decoded it in software. This allowed us to explore the principles of asynchronous serial communication, timing requirements and low-level interaction between software and hardware. \\
+
+The first part of the project involved setting up the hardware and software environments, programming the FPGA and verifying that the Nios II processor was operating correctly. We then investigated the UART signals generated via PuTTY and observed their waveforms with an oscilloscope. We transmitted individual characters at different baud rates and configurations (parity, data bits, etc.), and cross-referenced them with the observed waveform, ensuring they would match the sent ASCII character. \\
+
+The main part of the laboratory instead focused on implementing the UART receiver in C. We continuously monitored the GPIO header pin connected to the UART RX signal to detect the falling edge corresponding to the beginning of a transmission. Once we detected a start bit, we used the timer peripheral to determine the appropriate sampling instants, trying to sample each bit near its center in order to reconstruct the transmitted character, while minimising the effects of timing uncertainty. \\
+
+Lastly, we investigated the performance limitations of the software receiver by progressively increasing the baud rate, and improved our code to improve our latency. We delved past the C-domain and into the assembly passed directly to the Nios processor, in order to understand and predict what the upper-bound of our software implementation would be. Finally, we created a best-effort implementation which maximizes our transmission rate, while trading away some of the decoding flexibility... \\
+
+We sincerely hope you will enjoy reading about our exploration, as much as we enjoyed actively digging through all of it. 
+
+\break

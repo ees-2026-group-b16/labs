@@ -1,39 +1,37 @@
-\newminted[codeblock]{c}{frame=lines, framesep=2mm, fontsize=\footnotesize, linenos}
-\newcommand{\fileinfo}[2]{%
-  \vspace{5px}
-
-  \footnotesize{\texttt{#1 @ #2}}
-
-  \vspace{-10px}
-}
+\newcommand{\tagno}{tag 2.0.0}
 
 \section{Project 4 - Base Software Decoder}
+
+\subsection{Code Analysis}
 
 In this section, we wrote the basic version of the UART decoder, supporting a 300 $\frac{\text{sym}}{\text{s}}$ baud rate, 8 data bits, 1 stop bit and no parity.
 
 In order to to make the project easily configurable, we defined the following macros at the top of its block:
 
-\fileinfo{main.c}{COMMITNO}
+\fileinfo{\mainfile}{\tagno}
 \begin{codeblock}[firstnumber=51]
   #define BAUD_RATE 300
   #define NBIT 8
-  #define PARITY 0
   #define NSTOPBIT 1
+  #define NOPARITY 0
+  #define EVENPARITY 1
+  #define ODDPARITY 2
+  #define PARITY NOPARITY
+  #define SAMPLING_PIN NIOS_HEADER_CONN_BASE
 \end{codeblock}
 
 And proceeded with the decoding as follows:
 
 \vspace{5px}
 
-\begin{itemize}
+\begin{enumerate}[leftmargin=*]
 
 \item Calculating the main variables
 
 As also instructed in the slides, we calculated the main timer variables:
 
-
-\fileinfo{main.c}{COMMITNO}
-\begin{codeblock}[firstnumber=67]
+\fileinfo{\hspace{15px}\mainfile}{\tagno}
+\begin{codeblock}[firstnumber=70]
 int tps = alt_timestamp_freq();                                 // Ticks per second
 int tpb = tps / BAUD_RATE;                                      // Ticks per bit
 int tphb = tpb / 2;                                             // Ticks per half-bit
@@ -41,9 +39,14 @@ int tphb = tpb / 2;                                             // Ticks per hal
 int total_bits = 1 + NBIT + (PARITY != 0 ? 1 : 0) + NSTOPBIT; 
 \end{codeblock}
 
+so they could be used in the main loop in order to sample with a roughly predictable delay. \\
+
 \item Main loop
-\fileinfo{main.c}{COMMITNO}
-\begin{codeblock}[firstnumber=75]
+
+We then defined the general structure of our main loop, which simply involved sampling at the clock frequency with no delay until we detect a \texttt{START} bit:
+
+\fileinfo{\hspace{15px}\mainfile}{\tagno}
+\begin{codeblock}[firstnumber=78]
 int val;
 while (1) {
   val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01; // Sample one bit
@@ -53,13 +56,12 @@ while (1) {
 }
 \end{codeblock}
 
-We sample at the clock frequency until we detect a start bit, then we enter our match block.
-In order to avoid any branch instructions (which would add delays, but can be inlined by the compiler if optimizations are turned on) we inlined the following match block ourselves.
+In order to avoid any branch instructions (which would add delays, but can be inlined by the compiler if optimizations are turned on) we inlined the following match block ourselves. \\
 
 \item Match block
 
-\fileinfo{main.c}{COMMITNO}
-\begin{codeblock}[firstnumber=86]
+\fileinfo{\hspace{15px}\mainfile}{\tagno}
+\begin{codeblock}[firstnumber=89]
 int result = 0;                                                 // At each match, reset the result
 
 // Wait a half-bit time so that we're sure the initial sample is within [tphb + epsilon, tpb],
@@ -67,10 +69,10 @@ int result = 0;                                                 // At each match
 alt_timestamp_start();
 while (alt_timestamp() < tphb) {}
 
-for (int i = 0; i < total_bit; i++) {                           // Loop over number of bits necessary
+for (int i = 0; i < total_bits; i++) {                           // Loop over number of bits necessary
   IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);                 // Raise sampling pin
   val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;   // Sample val again
-  if (i > 0 && i < total_bit - 1) {                             // Exclude start and stop bits
+  if (i > 0 && i < total_bits - NSTOPBIT) {                             // Exclude start and stop bits
     result = result | (val << (i-1));                           // Store the result in ith position
   }
   IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);                 // Lower sampling pin
@@ -80,10 +82,22 @@ for (int i = 0; i < total_bit; i++) {                           // Loop over num
 printf("%x - %c\n", result , result);                           // Print the result via JTAG
 \end{codeblock}
 
-\end{itemize}
+The match block simply waits for one half bit to center the initial sample, then samples \texttt{total\_bits} consecutive times, excluding the start and stop bits, saving the result via a shifted OR into \texttt{result}.
 
+\end{enumerate}
 
-\todo{Show character on the oscilloscope with sampling and compare it to on-screen character. Cross-reference and explain the code.}
+\subsection{Oscilloscope measurements}
+
+With this configuration, we were able to achieve a simple decoder at 300 baud rate:
+
+\begin{figure}[H]
+  \centering
+  % \includegraphics[width=.9\linewidth]{}
+  \todo{Show character on the oscilloscope with sampling and compare it to on-screen character. Cross-reference and explain the code.}
+  \caption{Oscilloscope measurements for basic decoder. The samples appear roughly in the middle of each bit, slightly shifting to the right after each one due to delays}
+\end{figure}
+
+But we will soon see how this approach introduces excessive delays when we wish to go faster or are required to parse a longer frame...
 
 \break
 
