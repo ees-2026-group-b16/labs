@@ -103,7 +103,7 @@ int main()
 
 #ifdef PROJECT_05
 
-#define BAUD_RATE 300
+#define BAUD_RATE 57000
 #define NBIT 8
 #define NSTOPBIT 1
 #define NOPARITY 0
@@ -123,34 +123,25 @@ int main()
 
 	printf("TPS: %d, TPB: %d, TPHB: %d\n", tps, tpb, tphb);
 
-  alt_timestamp_start();
-
-	int val, st = 0;
+  int val, result = 0, cnt = 0;
 	while (1) {
-	  val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
-	  if (val == 0) {
+		val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
+		if (val == 0 || cnt > 0) {
 #ifdef DEBUG
-			IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
-			alt_timestamp_start();
-			while (alt_timestamp() < tphb) {}
 			IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
+			IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
 #endif
-      if (st > MAX_TICKS) alt_timestamp_start();
-			st = alt_timestamp();
-
-			while (alt_timestamp() < tphb) {}
-
-			for (int i = 0; i < total_bits; i++) {
-				IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
-				val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
-				if (i > 0 && i < total_bits - NSTOPBIT) {
-					result = result | (val << (i-1));
-				}
-				IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
-				alt_timestamp_start();
-				while (alt_timestamp() - st < tpb * i) {}
+			if (cnt == 0) cnt++;
+			else if (cnt >= total_bits - 1) {
+				cnt = 0;
+				printf("%x - %c\n", result, result);
 			}
-			printf("%x - %c\n", result , result);
+			else {
+				result = result | (val << (cnt - 1));
+				cnt++;
+			}
+			alt_timestamp_start();
+			while (alt_timestamp() < tpb) {};
 		}
 	}
 
