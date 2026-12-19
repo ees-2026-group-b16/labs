@@ -103,7 +103,6 @@ int main()
 
 #ifdef PROJECT_05
 
-#define BAUD_RATE 57000
 #define NBIT 8
 #define NSTOPBIT 1
 #define NOPARITY 0
@@ -111,39 +110,51 @@ int main()
 #define ODDPARITY 2
 #define PARITY NOPARITY
 #define SAMPLING_PIN NIOS_HEADER_CONN_BASE
-#define MAX_TICKS 2<<31
 // #define DEBUG
 
 int main()
 {
-	int tps = alt_timestamp_freq();
-	int tpb = tps / BAUD_RATE;
-	int tphb = tpb / 2;
   int total_bits = 1 + NBIT + (PARITY != 0 ? 1 : 0) + NSTOPBIT;
 
-	printf("TPS: %d, TPB: %d, TPHB: %d\n", tps, tpb, tphb);
-
-  int val, result = 0, cnt = 0;
+	int val, nops_count, cnt = 0;
 	while (1) {
+		IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
 		val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
+		IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
+
 		if (val == 0 || cnt > 0) {
-#ifdef DEBUG
-			IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
-			IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
-#endif
-			if (cnt == 0) cnt++;
+			if (cnt == 0) {
+				cnt++;
+				nops_count = 6;
+				__asm__ __volatile__ (
+					"nop_loop:\n\t"
+					"addi %0, %0, -1\n\t"
+					"bne %0, zero, nop_loop\n\t"
+					: "+r" (nops_count)
+					:
+					: "cc"
+				);
+			}
 			else if (cnt >= total_bits - 1) {
 				cnt = 0;
 				printf("%x - %c\n", result, result);
+				result = 0;
 			}
 			else {
 				result = result | (val << (cnt - 1));
 				cnt++;
+				nops_count = 2;
+				__asm__ __volatile__ (
+					"nop_loop2:\n\t"
+					"addi %0, %0, -1\n\t"
+					"bne %0, zero, nop_loop2\n\t"
+					: "+r" (nops_count)
+					:
+					: "cc"
+				);
 			}
-			alt_timestamp_start();
-			while (alt_timestamp() < tpb) {};
-		}
-	}
+    }
+  }
 
 	return 0;
 }
