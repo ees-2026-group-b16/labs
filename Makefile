@@ -4,9 +4,17 @@ REPORT_DIR := $(CURDIR)/$(LAB_NAME)/report
 OUT_DIR := $(CURDIR)/out
 LATEX_IMAGE ?= texlive/texlive:latest-full
 
-.PHONY: pdf watch check-lab
+.PHONY: pdf watch dpdf dwatch check-lab
 
 pdf: check-lab
+	@mkdir -p '$(OUT_DIR)'
+	cd '$(REPORT_DIR)' && ../../build.sh
+
+watch: check-lab
+	@mkdir -p '$(OUT_DIR)'
+	cd '$(REPORT_DIR)' && ../../watch.sh
+
+dpdf: check-lab
 	@mkdir -p '$(OUT_DIR)'
 	docker run --rm \
 		--user "$$(id -u):$$(id -g)" \
@@ -16,7 +24,7 @@ pdf: check-lab
 		'$(LATEX_IMAGE)' \
 		/repo/build.sh
 
-watch: check-lab
+dwatch: check-lab
 	@mkdir -p '$(OUT_DIR)'
 	docker run --rm --init -i \
 		--user "$$(id -u):$$(id -g)" \
