@@ -5,3 +5,9 @@
 **/output_files/
 **/simulation/modelsim
 **/*.sof
+**/.metadata
+**/nios_hps_system/synthesis
+**/*.elf
+**/*.o
+out/
+.DS_Store
