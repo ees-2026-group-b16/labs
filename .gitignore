@@ -9,3 +9,5 @@
 **/nios_hps_system/synthesis
 **/*.elf
 **/*.o
+out/
+.DS_Store
