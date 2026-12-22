@@ -22,7 +22,7 @@ void prj3_1()
 
 	uart_print_debug(NULL);
 
-	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0);
+	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0); // GPIO1(0)
 	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 1);
 	UART[TXDATA] = (unsigned char) 'b';
 	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0);
@@ -63,14 +63,15 @@ void prj4() {
 	uart_init(2400, false);
 
 	int i;
-	char s[2000] = "My name is Peppo";
-	for (i = 16; i < 1997; i++) s[i] = 'o';
-	s[i++] = 'n';
-	s[i++] = 'e';
-	s[i++] = '\0';
+	char s[] = "My name is Peppe";
+	// for (i = 16; i < 1997; i++) s[i] = 'o';
+	// s[i++] = 'n';
+	// s[i++] = 'e';
+	// s[i++] = '\0';
 	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0);
-	uart_puts(s);
 	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 1);
+	uart_puts(s);
+	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0);
 }
 
 void prj5() {
@@ -85,9 +86,9 @@ int main()
 {
 //	prj1();
 //	prj2();
-//	prj3_1();
+	prj3_1();
 //	prj3_2();
 //	prj3_3();
-	prj4();
+// prj4();
 //	prj5();
 }
