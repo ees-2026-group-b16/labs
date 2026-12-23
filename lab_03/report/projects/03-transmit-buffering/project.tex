@@ -1,15 +1,22 @@
 \section{Project 3 - UART Transmit Double Buffering}
 \subsection{Method}
-Use 2\,400 baud, 8E1 and no flow control on the PC terminal. Compare one,
-two and three or more immediate \reg{TXDATA} writes with different bytes.
-Save \reg{STATUS} snapshots around the writes and print them afterwards
-through the JTAG UART. Keep the writes consecutive in the two-write and
-overrun tests. Polling \reg{TRDY} between writes would allow the holding register
-to empty and prevent the overrun being tested. Start each trial with an idle
-transmitter and clear any latched error flags. Use \reg{TRDY} (mask
-\reg{0x40}) to identify a free holding register, \reg{TMT} (\reg{0x20})
-to check if the shift register is idle, and \reg{TOE} (\reg{0x10}) to
-identify a write made while the holding register was full \cite{intel}.
+
+In order to send data via the configured peripheral data can be written to the `TXDATA` register, using
+
+```c
+	UART[TXDATA] = (unsigned char) 'a';
+```
+
+During this project one, two and three consecutive writes were attempted. Checking with an oscilloscope the sent frames and again with PuTTY the received payload.
+
+Moreover, `GPIO1(0)` was used to correctly measure the delay between the triggering event and the actual register write:
+
+```
+	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0); // GPIO1(0)
+	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 1);
+	UART[TXDATA] = (unsigned char) 'b';
+	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0);
+```
 
 \subsection{Terminal Output and Status Flags}
 \begin{center}
@@ -17,11 +24,11 @@ identify a write made while the holding register was full \cite{intel}.
   \begin{NiceTabular}{|M{80px} M{50px} M{90px} M{70px} L{75px}|}
     \hline
     \rowcolor{black!80}
-    \thead{Writes} & \thead{Bytes sent} & \thead{Terminal output} &
+    \thead{Writes} & \thead{Bits sent} & \thead{Terminal output} &
     \thead{Status before} & \thead{Status after} \\ \hline
-    One & \pending & \pending & \pending & \pending \\ \hline
-    Two & \pending & \pending & \pending & \pending \\ \hline
-    Three or more & \pending & \pending & \pending & \pending \\ \hline
+    One   & \pending & \pending & \pending & \pending \\ \hline
+    Two   & \pending & \pending & \pending & \pending \\ \hline
+    Three & \pending & \pending & \pending & \pending \\ \hline
   \end{NiceTabular}
 \end{center}
 
