@@ -1,8 +1,8 @@
 \section{Hardware and Software Setup}
 
-Firstly, \texttt{uarthwsw.sof} was flashed using the Quartus Programmer on the
-Cyclone V. Once Nios was flashed correctly, the Eclipse extension was opened to
-develop the interaction with the UART peripheral. The SW9 was set to ON on the board in order to route the UART connectors and USB input to the peripheral.
+Firstly, \texttt{uarthwsw.sof}, containing a built version of the hardware specification with Nios II, was flashed on the
+Cyclone V. Then Eclipse was opened to
+develop the interaction with the UART peripheral. SW9 was set to ON on the board in order to route the UART connectors and USB input to the peripheral.
 
 BSP generation options were changed to disable the UART driver of the onboard
 CPU and redirect all \reg{stdout}, \reg{stdin}, and \reg{stderr} over JTAG.
@@ -10,7 +10,7 @@ Also, the system timer was set to none and the \reg{timer\_assigned} option to
 \reg{timer\_0}.
 
 In order to address the UART, a static constant pointer was defined in C, with
-some macros to address it as an array, thanks to the registers being all mapped contiguous in memory. The type chosen here is important, the registers actually contain 16bit values but they are mapped to memory 32bits apart from each other, thus even though the upper part of the byte is non-important the whole word was retrieved.
+some macros to address it as an array, thanks to the registers being all mapped contiguously in memory. The type chosen here is important, the registers actually contain 16bit values but they are mapped to memory 32bits apart, thus even though the upper part of the 4 bytes is non-important the whole word was retrieved.
 
 \begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}}]
 volatile uint32_t* UART = (uint32_t *) UART_0_BASE;
@@ -34,7 +34,7 @@ volatile uint32_t* UART = (uint32_t *) UART_0_BASE;
 
 \reg{UART\_0\_BASE} was generated in the BSP and referenced via
 \reg{system.h}. The second set of macros will be useful to check the status
-bits; for example, \reg{UART[STATUS] \& TRDY} gives the value of \reg{TRDY}.
+bits, e.g. \reg{UART[STATUS] \& TRDY} gives the value of \reg{TRDY}.
 
 Some utility functions were defined in order to facilitate the development of
 the lab; see Appendix~\ref{sec:uart-routines}.
