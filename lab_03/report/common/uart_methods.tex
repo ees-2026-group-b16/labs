@@ -3,23 +3,26 @@
 \section{Common UART C Routines}
 \label{sec:uart-routines}
 
-The November 24 lab preparation guide introduced these polling routines.
-This reference implementation uses Nios II HAL \reg{IORD}/\reg{IOWR} to
-bypass the data cache. Register indices 0--4 address 32-bit slots, so
-index 1 is four bytes from the base. The exercises that capture
-\reg{STATUS} immediately around a register access use direct calls to
-control the order of those accesses.
+The lab software splits the UART implementation between the header
+\texttt{uart.h} and the source file \texttt{uart.c}. Register access is
+performed through the \reg{UART} pointer, which maps the peripheral at
+\reg{UART\_0\_BASE}; the register indices and status-bit masks are defined as
+macros in the header.
 
-\begin{description}
-  \item[\reg{uart\_init}] Disable UART interrupts, wait for the transmitter
-    to become idle, clear latched errors, and program the selected divisor.
-  \item[\reg{uart\_wait}] Wait for \reg{TMT}, which indicates the shift
-    register is idle, and \reg{TRDY}, which indicates the holding
-    register is empty.
-  \item[\reg{uart\_putc} and \reg{uart\_puts}] Wait for space in the holding
-    register before each byte. The string ends at the C null terminator.
-  \item[\reg{uart\_getc}] Block until a byte is ready, then read the low
-    eight bits. The read clears \reg{RRDY}.
-\end{description}
+\reg{uart\_snapshot} copies the four readable registers into a
+\reg{uart\_state\_t} structure. \reg{uart\_print\_debug} prints either a saved
+snapshot or the live register values through \texttt{printf}.
+\reg{uart\_init} optionally disables UART interrupts and programs the divisor
+from the requested baud rate. \reg{uart\_putc} and \reg{uart\_puts} poll
+\reg{TRDY} before writing data, while \reg{uart\_getc} polls \reg{RRDY} before
+reading \reg{RXDATA}.
 
-\lstinputlisting[basicstyle=\footnotesize\ttfamily]{common/uart_polling.h}
+\lstinputlisting[
+  style=codeblockstyle,
+  title={\raggedright\footnotesize\texttt{uart.h}}
+]{../source/quartus_workspace/software/lab_03/uart.h}
+
+\lstinputlisting[
+  style=codeblockstyle,
+  title={\raggedright\footnotesize\texttt{uart.c}}
+]{../source/quartus_workspace/software/lab_03/uart.c}

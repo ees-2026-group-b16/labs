@@ -42,22 +42,22 @@
 
 \lstset{language=C,basicstyle=\small\ttfamily,breaklines=true,
         columns=fullflexible,frame=single,showstringspaces=false}
+\lstdefinestyle{codeblockstyle}{
+  language=C,
+  frame=lines,
+  framesep=2mm,
+  basicstyle=\footnotesize\ttfamily,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black}\itshape,
+  stringstyle=\color{red!65!black},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false
+}
 \lstnewenvironment{codeblock}[1][]%
-  {\lstset{
-    language=C,
-    frame=lines,
-    framesep=2mm,
-    basicstyle=\footnotesize\ttfamily,
-    numbers=left,
-    numberstyle=\tiny\color{gray},
-    keywordstyle=\color{blue!70!black}\bfseries,
-    commentstyle=\color{green!45!black}\itshape,
-    stringstyle=\color{red!65!black},
-    breaklines=true,
-    columns=fullflexible,
-    showstringspaces=false,
-    #1
-  }}%
+  {\lstset{style=codeblockstyle,#1}}%
   {}
 
 % Refer to files in the current project folder. Use a unique label per figure.
