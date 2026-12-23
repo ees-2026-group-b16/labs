@@ -4,7 +4,7 @@ set -euo pipefail
 name="$(basename "$(dirname "$PWD")")"
 mkdir -p build ../../out
 
-latexmk -pvc -pdf -shell-escape -view=none \
+latexmk -f -g -pvc -pdf -shell-escape -view=none \
     -jobname="${name}_report" \
     -outdir=../../out \
     -auxdir=build \
