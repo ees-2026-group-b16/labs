@@ -19,21 +19,49 @@ Moreover, \reg{GPIO1(0)} was used to correctly measure the delay between the tri
 \end{codeblock}
 
 \subsection{Terminal Output and Status Flags}
+% Single status bit: coloured as in Project 1 (green = 1, white = 0).
+\newcommand{\sbit}[2]{%
+  \ifnum#1=1%
+    \fcolorbox{black}{regset}{\makebox[12px][c]{\rule[-1.5px]{0pt}{8px}\fontsize{4}{4}\selectfont\textbf{#2}}}%
+  \else
+    \fcolorbox{black}{white}{\makebox[12px][c]{\rule[-1.5px]{0pt}{8px}\fontsize{4}{4}\selectfont #2}}%
+  \fi}
+% Bits 8..0 of a status word, with their flag names.
+\newcommand{\statusbits}[9]{%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \setlength{\fboxrule}{0.3pt}%
+  \sbit{#1}{e}\sbit{#2}{rrdy}\sbit{#3}{trdy}\sbit{#4}{tmt}%
+  \sbit{#5}{toe}\sbit{#6}{roe}\sbit{#7}{brk}\sbit{#8}{fe}\sbit{#9}{pe}%
+  \endgroup
+}
 \begin{center}
-  \setlength{\tabcolsep}{6px}
-  \begin{NiceTabular}{|M{80px} M{50px} M{90px} M{70px} L{75px}|}
+  \setlength{\tabcolsep}{4px}
+  \begin{NiceTabular}{|M{48px} M{53px} M{56px} M{114px} L{113px}|}
     \hline
     \rowcolor{black!80}
     \thead{Writes} & \thead{Bits sent} & \thead{Terminal output} &
     \thead{Status before} & \thead{Status after} \\ \hline
-    One   & \pending & \pending & \pending & \pending \\ \hline
-    Two   & \pending & \pending & \pending & \pending \\ \hline
-    Three & \pending & \pending & \pending & \pending \\ \hline
+    \multirow{2}{*}{One} & \multirow{2}{*}{11} & \multirow{2}{*}{\reg{b}} &
+    \reg{0x0060} & \reg{0x0040} \\
+     & & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0}
+           & \statusbits{0}{0}{1}{0}{0}{0}{0}{0}{0} \\ \hline
+    \multirow{2}{*}{Two} & \multirow{2}{*}{22} & \multirow{2}{*}{\reg{bx}} &
+    \reg{0x0060} & \reg{0x0000} \\
+     & & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0}
+           & \statusbits{0}{0}{0}{0}{0}{0}{0}{0}{0} \\ \hline
+    \multirow{2}{*}{Four} & \multirow{2}{*}{22} & \multirow{2}{*}{\reg{bf}} &
+    \reg{0x0060} & \reg{0x0110} \\
+     & & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0}
+           & \statusbits{1}{0}{0}{0}{1}{0}{0}{0}{0} \\ \hline
   \end{NiceTabular}
+
+  \vspace{4px}
+  {\footnotesize Green bit cells indicate a value of 1; white cells indicate 0.
+  Only bits 8:0 are shown.}
 \end{center}
 
-\todo{Record the frame count and decode TRDY, TMT and TOE for each case.
-Explain the result using the transmit holding register and shift register.}
+After one write, the character was correctly received on the terminal emulator without errors, the exit status is `0x40` indicating T
 
 \subsection{Oscilloscope Measurements}
 Probe UARTTX at the top-left pin of the left header and connect the
