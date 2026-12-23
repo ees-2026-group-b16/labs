@@ -15,7 +15,9 @@
     booktabs,
     nicematrix,
     caption,
-    minted
+    minted,
+    url,
+    enumitem
 }
 \usepackage[table]{xcolor}
 \usepackage[colorlinks=true,allcolors=black]{hyperref}
@@ -25,6 +27,16 @@
 \import{}{fancy.tex}
 \newcommand{\todo}[1]{%
     \colorbox{red}{\color{white} TODO:} #1}
+\newminted[codeblock]{c}{frame=lines, framesep=2mm, fontsize=\footnotesize, linenos}
+\newcommand{\fileinfo}[2]{%
+  \vspace{5px}
+
+  \hspace{-15px} \footnotesize{\texttt{#1 @ #2}}
+
+  \vspace{-10px}
+}
+\newcommand{\sourcepath}{\url{lab_02/source/quartus_workspace/software/lab02}}
+\newcommand{\mainfile}{\sourcepath/main.c}
 
 \begin{document}
 

@@ -1,12 +1,70 @@
 \section{Project 5 - Upping the Baud}
 
-\todo{Same as project 4, but with different baud rates. Next sections are fun}
+This section is all about finding the upper limits of our approaches, and seeing whether we can keep improving our decoder's throughput!
 
 \subsection{The upper bound}
 
+As previously mentioned, the previous approach works well for low baud rates, but fails as soon as we reach BAUD\_RATE $\frac{\text{sym}}{\text{s}}$. Why is that?
+
+\begin{figure}[H]
+  \centering
+  % \includegraphics[width=.9\linewidth]{}
+  \todo{Show oscilloscope measurement of failing character at higher baud rate}
+  \caption{Basic decoder working at BAUD\_RATE $\frac{\text{sym}}{\text{s}}$}
+\end{figure}
+
+From the figure, it is clear that the sampling is now occuring at a rate that is too slow for the characters we're receiving, causing us to completely skip over one of the bits... (TO BE CONTINUED)
+Therefore, the maximum baud rate which can be achieved with the basic setup is XXXX $\frac{\text{sym}}{\text{s}}$.
+
 \subsection{Can we go faster?}
 
+\subsubsection{Improving timer usage}
+
+The first optimization we can introduce in order to increase our sampling rate is to reduce the number of times \texttt{alt\_timestamp\_start} and \texttt{alt\_timestamp\_freq} are called, which greatly reduces the delay as we're minimizing the number of round trips from the Nios to the timer peripheral. \\
+To be sure, we indeed experimented and found that a single call to \texttt{alt\_timestamp\_start} creates a delay of roughly $X \text{ ns}$ per call, which is around XX\% of a single bit period! \\
+
+To reduce the number of calls, we can simply keep track of a start timestamp using a variable (\texttt{st}) instead, and comparing the delta from that start in the busy loop, rather than the full timestamp compared to a bit period:
+
+\renewcommand{\tagno}{tag 2.0.1}
+
+\todo{Show pictures of improvement}
+
+\subsubsection{"Unrolling" the match loop}
+
+Probably the second most substantial optimization we can introduce is, as also mentioned in the instructions, loop unrolling. Loop unrolling consists in manually expanding the iterations of our for loop into sequential instructions, in order to avoid jumps and checks which may cause pipeline clearing (=more delays). \\
+
+Rather than manually unrolling all 10+ stages of the loop in C though, we opted for a more complete rewrite which would avoid the for loop entirely while still being compact, using a counter instead to keep track of the bit being sampled. The final implementation is pretty similar to the previous, yet way faster in terms of performance:
+
+\renewcommand{\tagno}{tag 2.0.2}
+
+\fileinfo{\mainfile}{\tagno}
+\begin{codeblock}[firstnumber=51]
+int val, result = 0, cnt = 0;
+while (1) {
+  val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
+  if (val == 0 || cnt > 0) {
+    IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
+    IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
+    if (cnt == 0) cnt++;
+    else if (cnt >= total_bits - 1) {
+      cnt = 0;
+      printf("%x - %c\n", result, result);
+    }
+    else {
+      result = result | (val << (cnt - 1));
+      cnt++;
+    }
+    alt_timestamp();
+    alt_timestamp_start();
+  }
+}
+\end{codeblock}
+
 \subsection{450k Baud Rate}
+
+With the previous insight in mind, we thought: why not go faster? If the timer is the only thing slowing us down, then why not get rid of it altogether? ... (make it nice)
+
+\renewcommand{\tagno}{tag 2.1.0}
 
 \break
 
