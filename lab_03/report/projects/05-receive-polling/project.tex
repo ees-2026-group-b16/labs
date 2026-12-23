@@ -15,13 +15,14 @@ trigger once on the falling edge of the start bit \cite{lab}.
 \subsection{Expected and Observed Results}
 
 \begin{center}
-  \begin{NiceTabular}{|l Y Y|}
-  \hline
-  \rowcolor{black!80}
-  \thead{Quantity} & \thead{Expected for one isolated byte} & \thead{Observed}\\ \hline
-  Received character & Same as the terminal input & \pending\\ \hline
-  RRDY before read & 1 & \pending\\ \hline
-  RRDY after read & 0, unless another byte has arrived & \pending\\ \hline
+  \setlength{\tabcolsep}{8px}
+  \begin{NiceTabular}{|M{110px} M{145px} L{90px}|}
+    \hline
+    \rowcolor{black!80}
+    \thead{Quantity} & \thead{Expected for one isolated byte} & \thead{Observed} \\ \hline
+    Received character & Same as the terminal input & \pending \\ \hline
+    RRDY before read & 1 & \pending \\ \hline
+    RRDY after read & 0, unless another byte has arrived & \pending \\ \hline
   \end{NiceTabular}
 \end{center}
 

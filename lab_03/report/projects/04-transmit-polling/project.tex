@@ -17,14 +17,17 @@ For $N$ characters sent in consecutive 8E1 frames at baud rate $B$, the
 on-wire duration is $11N/B$ and the theoretical payload rate is $8B/11$.
 Measured durations may include gaps between frames.
 
-\noindent\begin{tabularx}{\linewidth}{|l|Y|Y|}
-\hline
-\rowcolor{tablehead}
-\thead{Quantity} & \thead{Expected} & \thead{Observed}\\ \hline
-Terminal text & The transmitted string & \pending\\ \hline
-Duration at 2\,400 baud & $11N/2400$\,s & \pending\\ \hline
-Payload rate with adjacent frames & About $1\,745$\,bit/s & \pending\\ \hline
-\end{tabularx}
+\begin{center}
+  \setlength{\tabcolsep}{10px}
+  \begin{NiceTabular}{|M{140px} M{120px} L{95px}|}
+    \hline
+    \rowcolor{black!80}
+    \thead{Quantity} & \thead{Expected} & \thead{Observed} \\ \hline
+    Terminal text & The transmitted string & \pending \\ \hline
+    Duration at 2\,400 baud & $11N/2400$\,s & \pending \\ \hline
+    Payload rate with adjacent frames & About $1\,745$\,bit/s & \pending \\ \hline
+  \end{NiceTabular}
+\end{center}
 
 \projectfigure{uart-tx-string.png}{Full UARTTX transmission of the identification string.}{fig:p4-string}
 

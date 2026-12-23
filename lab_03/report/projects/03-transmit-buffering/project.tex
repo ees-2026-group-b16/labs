@@ -12,15 +12,18 @@ to check if the shift register is idle, and \reg{TOE} (\reg{0x10}) to
 identify a write made while the holding register was full \cite{intel}.
 
 \subsection{Terminal Output and Status Flags}
-\noindent\begin{tabularx}{\linewidth}{|l|Y|Y|Y|Y|}
-\hline
-\rowcolor{tablehead}
-\thead{Writes} & \thead{Bytes sent} & \thead{Terminal output} &
-\thead{Status before} & \thead{Status after}\\ \hline
-One & \pending & \pending & \pending & \pending\\ \hline
-Two & \pending & \pending & \pending & \pending\\ \hline
-Three or more & \pending & \pending & \pending & \pending\\ \hline
-\end{tabularx}
+\begin{center}
+  \setlength{\tabcolsep}{6px}
+  \begin{NiceTabular}{|M{80px} M{50px} M{90px} M{70px} L{75px}|}
+    \hline
+    \rowcolor{black!80}
+    \thead{Writes} & \thead{Bytes sent} & \thead{Terminal output} &
+    \thead{Status before} & \thead{Status after} \\ \hline
+    One & \pending & \pending & \pending & \pending \\ \hline
+    Two & \pending & \pending & \pending & \pending \\ \hline
+    Three or more & \pending & \pending & \pending & \pending \\ \hline
+  \end{NiceTabular}
+\end{center}
 
 \todo{Record the frame count and decode TRDY, TMT and TOE for each case.
 Explain the result using the transmit holding register and shift register.}
@@ -37,15 +40,18 @@ The offsets below refer to the start of each bit relative to the falling
 edge of the start bit. Two adjacent bits at the same level may share a
 single continuous segment on the capture.
 
-\noindent\begin{tabularx}{\linewidth}{|l|Y|Y|}
-\hline
-\rowcolor{tablehead}
-\thead{Quantity} & \thead{Expected at 2\,400 baud} & \thead{Recorded or derived}\\ \hline
-Idle and start voltage & Logic high and logic low & \pending\\ \hline
-Start, LSB, MSB offset ($\mu$s) & $0$, $416.7$, $3333.3$ & \pending\\ \hline
-Parity and stop offset ($\mu$s) & $3750.0$, $4166.7$ & \pending\\ \hline
-Bit period and frequency & $416.7\,\mu$s and $2.4$\,kHz & about $416\,\mu$s (noted), $2.404$\,kHz (derived)\\ \hline
-\end{tabularx}
+\begin{center}
+  \setlength{\tabcolsep}{8px}
+  \begin{NiceTabular}{|M{120px} M{135px} L{115px}|}
+    \hline
+    \rowcolor{black!80}
+    \thead{Quantity} & \thead{Expected at 2\,400 baud} & \thead{Recorded or derived} \\ \hline
+    Idle and start voltage & Logic high and logic low & \pending \\ \hline
+    Start, LSB, MSB offset ($\mu$s) & $0$, $416.7$, $3333.3$ & \pending \\ \hline
+    Parity and stop offset ($\mu$s) & $3750.0$, $4166.7$ & \pending \\ \hline
+    Bit period and frequency & $416.7\,\mu$s and $2.4$\,kHz & about $416\,\mu$s (noted), $2.404$\,kHz (derived) \\ \hline
+  \end{NiceTabular}
+\end{center}
 
 The recorded pulse width is consistent with one UART bit at the selected
 rate. The frequency is estimated as the reciprocal of that width.
