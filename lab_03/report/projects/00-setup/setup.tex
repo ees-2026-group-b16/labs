@@ -1,0 +1,44 @@
+\section{Hardware and Software Setup}
+
+Firstly, \texttt{uarthwsw.sof}, containing a built version of the hardware specification with Nios II, was flashed on the
+Cyclone V. Then Eclipse was opened to
+develop the interaction with the UART peripheral. SW9 was set to ON on the board in order to route the UART connectors and USB input to the peripheral.
+
+BSP generation options were changed to disable the UART driver of the onboard
+CPU and redirect all \reg{stdout}, \reg{stdin}, and \reg{stderr} over JTAG.
+Also, the system timer was set to none and the \reg{timer\_assigned} option to
+\reg{timer\_0}.
+
+In order to address the UART, a static constant pointer was defined in C, with
+some macros to address it as an array, thanks to the registers being all mapped contiguously in memory. The type chosen here is important, the registers actually contain 16bit values but they are mapped to memory 32bits apart, thus even though the upper part of the 4 bytes is non-important the whole word was retrieved.
+
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}}]
+volatile uint32_t *UART = (uint32_t *) UART_0_BASE;
+
+#define RXDATA   0
+#define TXDATA   1
+#define STATUS   2
+#define CONTROL  3
+#define DIVISOR  4
+
+#define PE       (0x1 << 0)
+#define FE       (0x1 << 1)
+#define BRK      (0x1 << 2)
+#define ROE      (0x1 << 3)
+#define TOE      (0x1 << 4)
+#define TMT      (0x1 << 5)
+#define TRDY     (0x1 << 6)
+#define RRDY     (0x1 << 7)
+#define E        (0x1 << 8)
+\end{codeblock}
+
+\reg{UART\_0\_BASE} was generated in the BSP and referenced via
+\reg{system.h}. The second set of macros will be useful to check the status
+bits, e.g. \reg{UART[STATUS] \& TRDY} gives the value of \reg{TRDY}.
+
+Some utility functions were defined in order to facilitate the development of
+the lab; see Appendix~\ref{sec:uart-routines}.
+
+Later, the oscilloscope was connected on channel~1 to \reg{UARTTX} for the
+first set of laboratories, and on channel~2 to \reg{GPIO1(0)} for debug
+purposes. \reg{PuTTY} was used as a terminal emulator for all the projects to communicate via USB to the UART peripheral, changing the settings when required, with local echo enabled and no flow control.

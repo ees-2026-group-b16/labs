@@ -17,6 +17,7 @@ watch: check-lab
 dpdf: check-lab
 	@mkdir -p '$(OUT_DIR)'
 	docker run --rm \
+		--name 'ees-labs-$(LAB_NAME)-dpdf' \
 		--user "$$(id -u):$$(id -g)" \
 		-e HOME=/tmp \
 		-v '$(CURDIR)':/repo \
@@ -27,6 +28,7 @@ dpdf: check-lab
 dwatch: check-lab
 	@mkdir -p '$(OUT_DIR)'
 	docker run --rm --init -i \
+		--name 'ees-labs-$(LAB_NAME)-watch' \
 		--user "$$(id -u):$$(id -g)" \
 		-e HOME=/tmp \
 		-v '$(CURDIR)':/repo \

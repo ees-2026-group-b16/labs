@@ -24,6 +24,7 @@
 
 \graphicspath{ {./attachments} }
 \captionsetup{justification=centering}
+\setlength{\parskip}{0.8em}
 \import{}{fancy.tex}
 \import{}{tables.tex}
 \newcommand{\todo}[1]{%
@@ -34,6 +35,8 @@
 \optionalprojectsfalse
 
 \colorlet{tablehead}{black!0.80}
+\definecolor{regheader}{RGB}{91,155,213}
+\definecolor{regset}{RGB}{169,208,142}
 \definecolor{draftgray}{gray}{0.35}
 \newcolumntype{Y}{>{\centering\arraybackslash}X}
 \newcommand{\pending}{\textcolor{draftgray}{\textit{Pending}}}
@@ -42,6 +45,23 @@
 
 \lstset{language=C,basicstyle=\small\ttfamily,breaklines=true,
         columns=fullflexible,frame=single,showstringspaces=false}
+\lstdefinestyle{codeblockstyle}{
+  language=C,
+  frame=lines,
+  framesep=2mm,
+  basicstyle=\footnotesize\ttfamily,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  keywordstyle=\color{blue!70!black}\bfseries,
+  commentstyle=\color{green!45!black}\itshape,
+  stringstyle=\color{red!65!black},
+  breaklines=true,
+  columns=fullflexible,
+  showstringspaces=false
+}
+\lstnewenvironment{codeblock}[1][]%
+  {\lstset{style=codeblockstyle,#1}}%
+  {}
 
 % Refer to files in the current project folder. Use a unique label per figure.
 \newcommand{\projectfigure}[3]{%
@@ -76,6 +96,9 @@
 
 \pagenumbering{arabic}
 \tableofcontents
+\clearpage
+\setcounter{section}{-1}
+\input{projects/00-setup/setup.tex}
 \loadproject{1}{01-register-readback}
 \loadproject{2}{02-baud-rate}
 \loadproject{3}{03-transmit-buffering}

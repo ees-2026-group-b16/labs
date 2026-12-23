@@ -1,36 +1,61 @@
 \section{Project 4 - String Transmission Using Polling}
 
-\todo{Add oscilloscope picture of the transmission}
+\subsection{Objective and Setup}
 
-\subsection{Method}
-Transmit the required identification string at 2\,400 baud, 8E1, with no
-flow control. Use \reg{uart\_puts} (Appendix~\ref{sec:uart-routines}) to
-call \reg{uart\_putc} for each character. Polling \reg{TRDY} allows writes
-as soon as the holding register has room, even while the previous byte is
-shifting out. For the scope capture, start at about 10\,ms/div and adjust
-the time base to fit the complete transmission \cite{lab}.
-\todo{Record the exact string and count its transmitted characters,
-including any line ending.}
+The objective of this lab was to transfer a 8E1 char string at 2400 baud. Following the specifications, \reg{TRDY} must be checked before attempting a new write to the \reg{TXDATA} registers, therefore the following utility function was defined:
+
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=30]
+void uart_putc(char c) {
+  while (!(UART[STATUS] & TRDY));
+
+  UART[TXDATA] = (unsigned char) c;
+}
+\end{codeblock}
+
+Repeating it for the length of a null terminating C string:
+
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=36]
+void uart_puts(char *s) {
+  for (; *s; s++)
+    uart_putc(*s);
+}
+\end{codeblock}
 
 \subsection{Expected and Observed Results}
 For $N$ characters sent in consecutive 8E1 frames at baud rate $B$, the
 on-wire duration is $11N/B$ and the theoretical payload rate is $8B/11$.
-Measured durations may include gaps between frames.
 
-\noindent\begin{tabularx}{\linewidth}{|l|Y|Y|}
-\hline
-\rowcolor{tablehead}
-\thead{Quantity} & \thead{Expected} & \thead{Observed}\\ \hline
-Terminal text & The transmitted string & \pending\\ \hline
-Duration at 2\,400 baud & $11N/2400$\,s & \pending\\ \hline
-Payload rate with adjacent frames & About $1\,745$\,bit/s & \pending\\ \hline
-\end{tabularx}
+\begin{center}
+  \setlength{\tabcolsep}{10px}
+  \begin{NiceTabular}{|l l l|}
+    \hline
+    \rowcolor{black!80}
+    \thead{Quantity} & \thead{Expected} & \thead{Observed} \\ \hline
+    Terminal text & \reg{My name is Peppe} & \reg{My name is Peppe} \\ \hline
+    Duration at 2\,400 baud & $\frac{11 \cdot 16}{2400}$\,s $= 73.\overline{33} \text{ms}$ & $\approx 73.216\ \text{ms}$ \\ \hline
+    % Payload rate with adjacent frames & About $1\,745$\,bit/s & \pending \\ \hline
+  \end{NiceTabular}
+\end{center}
 
-\projectfigure{uart-tx-string.png}{Full UARTTX transmission of the identification string.}{fig:p4-string}
+\subsection{Chronometer Measurement}
 
-\subsection{Optional Tests}
-\todo{If attempted, compare the predicted and measured durations for the
-long string at 2\,400, 9\,600 and 115\,200 baud. Report effective payload rate
-as $8N$ divided by measured duration.}
+Then a string of length $N_{\text{string}} = 2000$ was tested, checking with a chronometer live on screen and a slow motion video to capture with better accuracy the length of the transmission.
 
-\projectsource{main.c}
+The start and end chronometer readings are shown side by side in
+Figure~\ref{fig:p4-chronometer}.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.34\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{\projectfolder/../../attachments/start.jpeg}
+  \end{minipage}\hspace{0.02\linewidth}%
+  \begin{minipage}[t]{0.34\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{\projectfolder/../../attachments/end.jpeg}
+  \end{minipage}
+  \caption{Chronometer readings for the 2\,000-character transmission: start at 00:00:05.532 (left) and end at 00:00:14.698 (right).}
+  \label{fig:p4-chronometer}
+\end{figure}
+
+The expected length was $\Delta t_{\text{expected}} = 11 N_{\text{string}} / 2400 = 9.1\overline{66}\,\text{s}$, and doing the subtraction between the end and start time we get $\Delta t = (14.698\,\text{s}) - (05.532\,\text{s}) = 9.166\,\text{s}$.

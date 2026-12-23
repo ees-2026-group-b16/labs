@@ -1,35 +1,75 @@
 \section{Project 3 - UART Transmit Double Buffering}
-\subsection{Method}
-Use 2\,400 baud, 8E1 and no flow control on the PC terminal. Compare one,
-two and three or more immediate \reg{TXDATA} writes with different bytes.
-Save \reg{STATUS} snapshots around the writes and print them afterwards
-through the JTAG UART. Keep the writes consecutive in the two-write and
-overrun tests. Polling \reg{TRDY} between writes would allow the holding register
-to empty and prevent the overrun being tested. Start each trial with an idle
-transmitter and clear any latched error flags. Use \reg{TRDY} (mask
-\reg{0x40}) to identify a free holding register, \reg{TMT} (\reg{0x20})
-to check if the shift register is idle, and \reg{TOE} (\reg{0x10}) to
-identify a write made while the holding register was full \cite{intel}.
+\subsection{Objective and Setup}
+
+In order to send data via the configured peripheral data can be written to the \reg{TXDATA} register, using
+
+\begin{codeblock}
+UART[TXDATA] = (unsigned char) 'a';
+\end{codeblock}
+
+During this project one, two and three consecutive writes were attempted. Checking with an oscilloscope the sent frames and again with PuTTY the received payload.
+
+Moreover, \reg{GPIO1(0)} was used to correctly measure the delay between the triggering event and the actual register write:
+
+\begin{codeblock}
+IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0); // GPIO1(0)
+IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 1);
+UART[TXDATA] = (unsigned char) 'b';
+IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0);
+\end{codeblock}
 
 \subsection{Terminal Output and Status Flags}
-\noindent\begin{tabularx}{\linewidth}{|l|Y|Y|Y|Y|}
-\hline
-\rowcolor{tablehead}
-\thead{Writes} & \thead{Bytes sent} & \thead{Terminal output} &
-\thead{Status before} & \thead{Status after}\\ \hline
-One & \pending & \pending & \pending & \pending\\ \hline
-Two & \pending & \pending & \pending & \pending\\ \hline
-Three or more & \pending & \pending & \pending & \pending\\ \hline
-\end{tabularx}
+% Single status bit: coloured as in Project 1 (green = 1, white = 0).
+\newcommand{\sbit}[2]{%
+  \ifnum#1=1%
+    \fcolorbox{black}{regset}{\makebox[12px][c]{\rule[-1.5px]{0pt}{8px}\fontsize{4}{4}\selectfont\textbf{#2}}}%
+  \else
+    \fcolorbox{black}{white}{\makebox[12px][c]{\rule[-1.5px]{0pt}{8px}\fontsize{4}{4}\selectfont #2}}%
+  \fi}
+% Bits 8..0 of a status word, with their flag names.
+\newcommand{\statusbits}[9]{%
+  \begingroup
+  \setlength{\fboxsep}{0pt}%
+  \setlength{\fboxrule}{0.3pt}%
+  \sbit{#1}{e}\sbit{#2}{rrdy}\sbit{#3}{trdy}\sbit{#4}{tmt}%
+  \sbit{#5}{toe}\sbit{#6}{roe}\sbit{#7}{brk}\sbit{#8}{fe}\sbit{#9}{pe}%
+  \endgroup
+}
+\begin{center}
+  \setlength{\tabcolsep}{4px}
+  \begin{NiceTabular}{|M{48px} M{53px} M{56px} M{114px} L{113px}|}
+    \hline
+    \rowcolor{black!80}
+    \thead{Writes} & \thead{Bits sent} & \thead{Terminal output} &
+    \thead{Status before} & \thead{Status after} \\ \hline
+    \multirow{2}{*}{One} & \multirow{2}{*}{11} & \multirow{2}{*}{\reg{b}} &
+    \reg{0x0060} & \reg{0x0040} \\
+     & & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0}
+           & \statusbits{0}{0}{1}{0}{0}{0}{0}{0}{0} \\ \hline
+    \multirow{2}{*}{Two} & \multirow{2}{*}{22} & \multirow{2}{*}{\reg{bx}} &
+    \reg{0x0060} & \reg{0x0000} \\
+     & & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0}
+           & \statusbits{0}{0}{0}{0}{0}{0}{0}{0}{0} \\ \hline
+    \multirow{2}{*}{Four} & \multirow{2}{*}{22} & \multirow{2}{*}{\reg{bf}} &
+    \reg{0x0060} & \reg{0x0110} \\
+     & & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0}
+           & \statusbits{1}{0}{0}{0}{1}{0}{0}{0}{0} \\ \hline
+  \end{NiceTabular}
 
-\todo{Record the frame count and decode TRDY, TMT and TOE for each case.
-Explain the result using the transmit holding register and shift register.}
+  \vspace{4px}
+  {\footnotesize Green bit cells indicate a value of 1; white cells indicate 0.
+  Only bits 8:0 are shown.}
+\end{center}
+
+After one write, the character was correctly received on the terminal emulator without errors, the exit status showing the UART ready for a next transfer.
+
+With two writes the situation changes, showing STATUS equal to 0x00. Indicating UART both not ready to transfer and having the TXDATA register full, but no errors. Both characters were received correctly on the terminal emulator.
+
+With three and four writes, errors start to arise. STATUS showing TOE (transmitter overrun error) and consequentially E (OR of all error bits) bits active, indicating that the third or fourth data assignment ended up overwriting the `TXDATA` register before its data could be moved to the shift register (while `TRDY` was 0). Only the first and last characters showed on the terminal emulator.
 
 \subsection{Oscilloscope Measurements}
-Probe UARTTX at the top-left pin of the left header and connect the
-scope ground to board ground. Arm a single acquisition on the falling
-edge of the start bit. Select a time window that shows every frame in the
-trial \cite{lab}.
+
+Probing UARTTX on GPIO0(0) and capturing the transfered sequences using a single trigger on falling edge, it was possible to analyse the characteristics of the signal transfered and its contents.
 
 An 8E1 frame has 11 bit periods. At 2\,400 baud, the nominal bit period is
 $416.7\,\mu\mathrm{s}$ and the nominal frame duration is $4.583\,\mathrm{ms}$.
@@ -37,21 +77,30 @@ The offsets below refer to the start of each bit relative to the falling
 edge of the start bit. Two adjacent bits at the same level may share a
 single continuous segment on the capture.
 
-\noindent\begin{tabularx}{\linewidth}{|l|Y|Y|}
-\hline
-\rowcolor{tablehead}
-\thead{Quantity} & \thead{Expected at 2\,400 baud} & \thead{Recorded or derived}\\ \hline
-Idle and start voltage & Logic high and logic low & \pending\\ \hline
-Start, LSB, MSB offset ($\mu$s) & $0$, $416.7$, $3333.3$ & \pending\\ \hline
-Parity and stop offset ($\mu$s) & $3750.0$, $4166.7$ & \pending\\ \hline
-Bit period and frequency & $416.7\,\mu$s and $2.4$\,kHz & about $416\,\mu$s (noted), $2.404$\,kHz (derived)\\ \hline
-\end{tabularx}
+\begin{center}
+  \setlength{\tabcolsep}{8px}
+  \begin{NiceTabular}{|l l l|}
+    \hline
+    \rowcolor{black!80}
+    \thead{Quantity} & \thead{Expected at 2\,400 baud} & \thead{Recorded or derived} \\ \hline
+    Idle voltage \(V_{\text{idle}}\) & 3.3\,V & 3.440\,V \\ \hline
+    Start bit voltage \(V_{\text{start}}\) & 0\,V & 0\,V \\ \hline
+    Bit period \(T_b\) & $416.667\,\mu\mathrm{s}$ & $\approx 416\,\mu\mathrm{s}$ \\ \hline
+    UART frequency \(f_b\) & 2.400\,kHz & $\approx 2.404$\,kHz \\ \hline
+    Frame duration \(T_f\) & $11T_b$ & $\approx 4576\,\mu\mathrm{s}$ \\ \hline
+    Transmission latency \(\Delta t\) & Implementation-dependent & 2.16\,$\mu$s \\ \hline
+    Start bit offset \(t_{\text{start}}\) & $\Delta t$ & 2.16\,$\mu$s \\ \hline
+    LSB offset \(t_{\text{LSB}}\) & $\Delta t + T_b$ & 418.16\,$\mu$s \\ \hline
+    MSB offset \(t_{\text{MSB}}\) & $\Delta t + 8T_b$ & 3330.16\,$\mu$s \\ \hline
+    Parity bit offset \(t_P\) & $\Delta t + 9T_b$ & 3746.16\,$\mu$s \\ \hline
+    Stop bit offset \(t_{\text{stop}}\) & $\Delta t + 10T_b$ & 4162.16\,$\mu$s \\ \hline
+  \end{NiceTabular}
+\end{center}
 
-The recorded pulse width is consistent with one UART bit at the selected
-rate. The frequency is estimated as the reciprocal of that width.
+The recorded pulse width (Figure~\ref{fig:p3-tx}) is consistent with one
+UART bit at the selected rate. The frequency is estimated as the reciprocal
+of that width.
 
-% The second timing note (written as 2.160 us) has no clear pair of edges or
-% confirmed unit. Add it to the offset table only once the capture is identified.
-\projectfigure{uart-tx.png}{UARTTX capture. Add separate captures for multiple writes if available.}{fig:p3-tx}
+\projectfigure{../../attachments/osc_8e1_bits.png}{UARTTX capture of a single transmission of an \reg{a}.}{fig:p3-tx}
 
-\projectsource{main.c}
+
