@@ -40,7 +40,7 @@ so the recorded zero in \reg{RXDATA} does not represent a newly received byte.
 \begin{center}
   \scriptsize
   \setlength{\tabcolsep}{0.6pt}
-  \begin{NiceTabular}{|M{24px}|M{40px}|M{22px}|M{40px}|M{38px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|L{17px}|}
+  \begin{tabular}{|M{24px}|M{40px}|M{22px}|M{40px}|M{38px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|L{17px}|}
     \hline
     \rowcolor{regheader}
     \multirow{2}{*}{\thead{Offset}} &
@@ -56,9 +56,6 @@ so the recorded zero in \reg{RXDATA} does not represent a newly received byte.
     0 & RXDATA & RO & 0x0000 &
     \multicolumn{6}{|c|}{\cellcolor{gray!25}Reserved} &
     \multicolumn{8}{c|}{Receive Data = 0x00} \\ \hline
-    1 & TXDATA & WO & -- &
-    \multicolumn{6}{|c|}{\cellcolor{gray!25}Reserved} &
-    \multicolumn{8}{c|}{Transmit Data (write-only)} \\ \hline
     2 & STATUS & RW & 0x0060 &
     \cellcolor{gray!25}Reserved &
     eop & cts & dcts & & e & rrdy &
@@ -70,10 +67,10 @@ so the recorded zero in \reg{RXDATA} does not represent a newly received byte.
     ibrk & ife & ipe \\ \hline
     4 & DIVISOR & RW & 0x01B1 &
     \multicolumn{14}{c|}{Baud Rate Divisor = 0x01B1} \\ \hline
-  \end{NiceTabular}
+  \end{tabular}
 
   \vspace{4px}
-  {\footnotesize Shaded single-bit cells indicate a value of 1; unshaded
+  {\footnotesize Green single-bit cells indicate a value of 1; unshaded
   cells indicate 0; grey cells are reserved.}
 \end{center}
 
