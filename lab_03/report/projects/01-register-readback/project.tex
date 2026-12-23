@@ -30,12 +30,11 @@ void uart_print_debug()
 
 \subsection{Discussion}
 
-\reg{TXDATA} is write-only, thus even reading it would not represent the
-actual contents of the register. The transmitter accepts bytes through this
-register, and its readiness is reported through \reg{STATUS} \cite{intel}.
+\reg{TXDATA} is write-only, therefore even reading it would not represent the
+actual contents of the register.
 The recorded status word \reg{0x0060} has bits~5 (\reg{TMT}) and~6
 (\reg{TRDY}) set, indicating that the \reg{TXDATA} register is empty and that is ready to transmit new data. \reg{RRDY} is clear,
-so the recorded zero in \reg{RXDATA} does not represent a newly received byte.
+so the recorded zero in \reg{RXDATA} does not represent a newly received byte. The following figures shows a visual representations of the data observed.
 
 \begin{center}
   \scriptsize
