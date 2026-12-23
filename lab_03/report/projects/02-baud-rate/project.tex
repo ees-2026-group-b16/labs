@@ -10,23 +10,33 @@ $20\,832+\tfrac{1}{3}$ at 2\,400 baud. Rounding them gives the register
 settings below.
 
 \subsection{Register Write and Readback}
-\noindent\begin{tabularx}{\linewidth}{|Y|Y|Y|Y|}
-\hline
-\rowcolor{tablehead}
-\thead{Target (baud)} & \thead{Calculated divisor} &
-\thead{Calculated rate (baud)} & \thead{Board readback}\\ \hline
-115\,200 & 433 (\reg{0x01B1}) & 115\,207.37 & \reg{0x01B1}\\ \hline
-2\,400 & 20\,832 (\reg{0x5160}) & 2\,400.04 & \pending\\ \hline
-\end{tabularx}
+\begin{center}
+  \begin{NiceTabular}{|M{55px} M{105px} M{105px} L{70px}|}
+    \hline
+    \rowcolor{black!80}
+    \thead{\shortstack{Target\\(baud)}} & \thead{\shortstack{Calculated\\divisor}} &
+    \thead{\shortstack{Calculated rate\\(baud)}} & \thead{\shortstack{Board\\readback}} \\ \hline
+    115\,200 & 433 (\reg{0x01B1}) & 115\,207.37 & \reg{0x01B1} \\ \hline
+    2\,400 & 20\,832 (\reg{0x5160}) & 2\,400.04 & \reg{0x5160} \\ \hline
+  \end{NiceTabular}
+\end{center}
 
 The default divisor read in Project~1, \reg{0x01B1}, matches the
-calculated value of 433. \todo{Record the value read back after writing
-\reg{0x5160} for the 2\,400-baud setting.} The test writes \reg{DIVISOR}, reads it back
+calculated value of 433. The test writes \reg{DIVISOR}, reads it back
 immediately, and prints that value through JTAG. The readback checks the
-register write. Bit timing on the wire is checked in Project~3.
+register write.
+
+A utility function \reg{uart\_init(unsigned int baud)} was defined to directly set the divisor before the start of each of the following projects.
+
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}}]
+#define CPU_CLOCK	50000000u
+
+void uart_init(unsigned int baud) {
+	unsigned int div = (uint32_t) CPU_CLOCK / baud - 1u;
+	printf("Divisor set to %x - %d\n", div, div);
+	UART[DIVISOR] = div;
+}
+\end{codeblock}
 
 \subsection{Discussion}
-A 300-baud target needs a divisor near 166\,666, which takes 18 bits.
-With a 16-bit divisor the lowest configurable baud rate is about 762.94 baud.
-
-\projectsource{main.c}
+With a 16-bit divisor the lowest configurable baud rate is about 762.94 baud. Setting it to a lower value, resulting in a divisor of more than 16 bits just floors the value to the first 16 LSBs.

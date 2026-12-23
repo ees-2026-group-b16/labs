@@ -43,14 +43,14 @@ so the recorded zero in \reg{RXDATA} does not represent a newly received byte.
   \begin{tabular}{|M{24px}|M{40px}|M{22px}|M{40px}|M{38px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|L{17px}|}
     \hline
     \rowcolor{regheader}
-    \multirow{2}{*}{\thead{Offset}} &
-    \multirow{2}{*}{\thead{\shortstack{Register\\Name}}} &
-    \multirow{2}{*}{\thead{R/W}} &
-    \multirow{2}{*}{\thead{Observed}} &
-    \multicolumn{14}{c|}{\thead{Description / Register Bits}} \\
+    & & & & \multicolumn{14}{c|}{\thead{Description / Register Bits}} \\
     \cline{5-18}
     \rowcolor{regheader}
-    & & & & \thead{15:13} & \thead{12} & \thead{11} & \thead{10} &
+    \multirow{-2}{*}{\thead{Offset}} &
+    \multirow{-2}{*}{\thead{\shortstack{Register\\Name}}} &
+    \multirow{-2}{*}{\thead{R/W}} &
+    \multirow{-2}{*}{\thead{Observed}} &
+    \thead{15:13} & \thead{12} & \thead{11} & \thead{10} &
     \thead{9} & \thead{8} & \thead{7} & \thead{6} & \thead{5} & \thead{4} &
     \thead{3} & \thead{2} & \thead{1} & \thead{0} \\ \hline
     0 & RXDATA & RO & 0x0000 &
@@ -70,8 +70,8 @@ so the recorded zero in \reg{RXDATA} does not represent a newly received byte.
   \end{tabular}
 
   \vspace{4px}
-  {\footnotesize Green single-bit cells indicate a value of 1; unshaded
-  cells indicate 0; grey cells are reserved.}
+  {\footnotesize Green single-bit cells indicate a value of 1; white cells
+  indicate 0; grey cells are reserved.}
 \end{center}
 
 \projectsource{main.c}
