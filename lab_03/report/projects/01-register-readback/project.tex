@@ -1,37 +1,75 @@
 \section{Project 1 - UART Register Readback}
+
 \subsection{Objective and Setup}
-Inspect the hardware UART registers on the DE1-SoC using the Nios II processor.
-The supplied design routes the UART through the FPGA peripheral when SW9 is set
-to 1. Its base address is \reg{0x08001060}. Register addresses are spaced four
-bytes apart. The setup calls for inserting the preloader microSD card before
-power-on, programming the FPGA, and connecting the PC terminal over the
-board's USB UART port. In the BSP, disable the Altera driver for
-\reg{uart\_0} during direct register access and route \reg{stdin},
-\reg{stdout}, and \reg{stderr} to \reg{jtag\_uart\_0} \cite{lab}.
-Capture the initial values before calling \reg{uart\_init}
-(Appendix~\ref{sec:uart-routines}), which changes the register state.
+
+In order to inspect the hardware UART registers, the
+\reg{uart\_print\_debug()} utility was used:
+
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}}]
+void uart_print_debug() {
+  printf("RXDATA: %x == 0\nSTATUS: %x\nCONTROL: %x\nDIVISOR: %x\n",
+         UART[RXDATA], UART[STATUS], UART[CONTROL], UART[DIVISOR]);
+}
+\end{codeblock}
 
 \subsection{Expected and Observed Register Values}
 
 \begin{center}
   \setlength{\tabcolsep}{10px}
-  \begin{NiceTabular}{|M{70px} M{70px} M{120px} L{70px}|}
+  \begin{NiceTabular}{|M{55px} M{60px} M{145px} L{60px}|}
     \hline
     \rowcolor{black!80}
     \thead{Register} & \thead{Address} & \thead{Expected} & \thead{Observed} \\ \hline
     RXDATA & 0x08001060 & \shortstack{\\Data is valid only\\when RRDY=1} & 0x0000 \\ \hline
     STATUS & 0x08001068 & \shortstack{\\TRDY=1,\\TMT=1,\\RRDY=0\\and error flags clear} & 0x0060 \\ \hline
     CONTROL & 0x0800106C & \shortstack{\\Zero after reset,\\with interrupts disabled} & 0x0000 \\ \hline
-    DIVISOR & 0x08001070 & \shortstack{\\Default corresponds to 115\,200\\baud (see Project~2)} & 0x01B1 \\ \hline
+    DIVISOR & 0x08001070 & \shortstack{\\Default corresponds to 115\,200\\baud} & 0x01B1 \\ \hline
   \end{NiceTabular}
 \end{center}
 
 \subsection{Discussion}
-\reg{TXDATA} is write-only. The transmitter accepts bytes through this
-register, and its readiness is reported through \reg{STATUS}
-\cite{intel}. The recorded status word \reg{0x0060} has bits 5
-(\reg{TMT}) and 6 (\reg{TRDY}) set, consistent with an idle transmitter.
-\reg{RRDY} is clear, so the recorded zero in \reg{RXDATA} does not represent
-a newly received byte.
+
+\reg{TXDATA} is write-only, therefore even reading it would not represent the
+actual contents of the register.
+The recorded status word \reg{0x0060} has bits~5 (\reg{TMT}) and~6
+(\reg{TRDY}) set, indicating that the \reg{TXDATA} register is empty and that is ready to transmit new data. \reg{RRDY} is clear,
+so the recorded zero in \reg{RXDATA} does not represent a newly received byte. The following figures shows a visual representations of the data observed.
+
+\begin{center}
+  \scriptsize
+  \setlength{\tabcolsep}{0.6pt}
+  \begin{tabular}{|M{24px}|M{40px}|M{22px}|M{40px}|M{38px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|M{17px}|L{17px}|}
+    \hline
+    \rowcolor{regheader}
+    & & & & \multicolumn{14}{c|}{\thead{Description / Register Bits}} \\
+    \cline{5-18}
+    \rowcolor{regheader}
+    \multirow{-2}{*}{\thead{Offset}} &
+    \multirow{-2}{*}{\thead{\shortstack{Register\\Name}}} &
+    \multirow{-2}{*}{\thead{R/W}} &
+    \multirow{-2}{*}{\thead{Observed}} &
+    \thead{15:13} & \thead{12} & \thead{11} & \thead{10} &
+    \thead{9} & \thead{8} & \thead{7} & \thead{6} & \thead{5} & \thead{4} &
+    \thead{3} & \thead{2} & \thead{1} & \thead{0} \\ \hline
+    0 & RXDATA & RO & 0x0000 &
+    \multicolumn{6}{|c|}{\cellcolor{gray!25}Reserved} &
+    \multicolumn{8}{c|}{Receive Data = 0x00} \\ \hline
+    2 & STATUS & RW & 0x0060 &
+    \cellcolor{gray!25}Reserved &
+    eop & cts & dcts & & e & rrdy &
+    \cellcolor{regset}\textbf{trdy} & \cellcolor{regset}\textbf{tmt} &
+    toe & roe & brk & fe & pe \\ \hline
+    3 & CONTROL & RW & 0x0000 &
+    \cellcolor{gray!25}Reserved &
+    ieop & rts & idcts & tbrk & ie & irrdy & itrdy & itmt & itoe & iroe &
+    ibrk & ife & ipe \\ \hline
+    4 & DIVISOR & RW & 0x01B1 &
+    \multicolumn{14}{c|}{Baud Rate Divisor = 0x01B1} \\ \hline
+  \end{tabular}
+
+  \vspace{4px}
+  {\footnotesize Green single-bit cells indicate a value of 1; white cells
+  indicate 0; grey cells are reserved.}
+\end{center}
 
 \projectsource{main.c}

@@ -1,38 +1,64 @@
 \section{Project 5 - Character Reception Using Polling}
 
-\todo{Show picture of the transmission on the oscilloscope}
+\subsection{Objective and Setup}
 
-\subsection{Method}
-Send characters from the PC terminal at 2\,400 baud, 8E1, with no flow
-control. Poll \reg{RRDY} before reading \reg{RXDATA}. Save \reg{STATUS}
-immediately before and after the read, then print the byte and both status
-values through the JTAG UART. Use the same access sequence as
-\reg{uart\_getc} (Appendix~\ref{sec:uart-routines}), with the snapshots
-around the read and an \reg{0xFF} mask to retain the data byte.
-For a scope trace, probe UARTRX at the top-right pin of the left header and
-trigger once on the falling edge of the start bit \cite{lab}.
+In this project the peripheral was used to receive data from the terminal emulator. Before attempting to read the \reg{RXDATA} register, all the interrupts enables were set to 0 in the \reg{CONTROL} register as follows:
+
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=21]
+void uart_init(unsigned int baud, bool disable_interrupts) {
+  if (disable_interrupts)
+    UART[CONTROL] &= ~0x15FF; // disabling ieop (12), idcts (10), ie (8), irrdy (7), itrdy (6), itmt (5), itoe (4), iroe (3), ibrk (2), ife (1), ipe (0)
+
+  unsigned int div = (uint32_t) CPU_CLOCK / baud - 1u;
+  printf("Divisor set to %x - %d\n", div, div);
+  UART[DIVISOR] = div;
+}
+\end{codeblock}
+
+Now, in order to receive data \reg{RRDY} flag in \reg{STATUS} can be polled, until 1 for each char received:
+
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=41]
+char uart_getc() {
+  while (!(UART[STATUS] & RRDY));
+
+  return UART[RXDATA];
+}
+\end{codeblock}
+
+Then, using everything together to gather multiple characters sent:
+
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{hello\_world.c}},firstnumber=77]
+void prj5() {
+  uart_init(2400, false);
+
+  while (1) {
+    printf("%c", uart_getc());
+  }
+}
+\end{codeblock}
 
 \subsection{Expected and Observed Results}
 
 \begin{center}
-  \begin{NiceTabular}{|l Y Y|}
-  \hline
-  \rowcolor{black!80}
-  \thead{Quantity} & \thead{Expected for one isolated byte} & \thead{Observed}\\ \hline
-  Received character & Same as the terminal input & \pending\\ \hline
-  RRDY before read & 1 & \pending\\ \hline
-  RRDY after read & 0, unless another byte has arrived & \pending\\ \hline
+  \setlength{\tabcolsep}{8px}
+  \begin{NiceTabular}{|l l l|}
+    \hline
+    \rowcolor{black!80}
+    \thead{Quantity} & \thead{Expected} & \thead{Observed} \\ \hline
+    Received character & Same as terminal input & Correct character \\ \hline
+    \multirow{2}{*}{STATUS before reception} & \reg{0x0060} & \reg{0x0060} \\
+     & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0} \\ \hline
+    \multirow{2}{*}{STATUS before reading RXDATA} & \reg{0x00E0} & \reg{0x00E0} \\
+     & & \statusbits{0}{1}{1}{1}{0}{0}{0}{0}{0} \\ \hline
+    \multirow{2}{*}{STATUS after reading RXDATA} & \reg{0x0060} & \reg{0x0060} \\
+     & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0} \\ \hline
   \end{NiceTabular}
+
+  \vspace{4px}
+  {\footnotesize Green bit cells indicate a value of 1; white cells indicate 0.
+  Only bits 8:0 are shown.}
 \end{center}
 
-\todo{Record the character and the two raw status words. Compare the
-UARTRX frame with its ASCII and parity bits.}
+As expected all characters sent via PuTTY were received correctly, trying to flood the terminal with characters does not result in wrong characters probabily due to parity checking dropping incorrectly received ones, even though package dropped percentage was not properly measured.
 
-\projectfigure{uart-rx.png}{UARTRX capture for the test character.}{fig:p5-rx}
-
-\subsection{Optional Tests}
-\todo{If attempted, record what changed when bypassing RRDY, and when
-adding a delay between reads. For the delayed test, record lost
-characters and whether ROE was set and cleared.}
-
-\projectsource{main.c}
+At first, a change in STATUS was not detected before and after transmission, because readying RXDATA would immediately set RRDY to 0. Indeed, sending a character without reading RXDATA will result in RRDY being 1, up until read. This was tested by polling and printing `STATUS` without readying `RXDATA` while sending characters via PuTTY.
