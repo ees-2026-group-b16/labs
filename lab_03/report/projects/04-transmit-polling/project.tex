@@ -32,9 +32,14 @@ on-wire duration is $11N/B$ and the theoretical payload rate is $8B/11$.
     \thead{Quantity} & \thead{Expected} & \thead{Observed} \\ \hline
     Terminal text & \reg{My name is Peppe} & \reg{My name is Peppe} \\ \hline
     Duration at 2\,400 baud & $\frac{11 \cdot 16}{2400}$\,s $= 73.\overline{33} \text{ms}$ & $\approx 73.216\ \text{ms}$ \\ \hline
-    Payload rate with adjacent frames & About $1\,745$\,bit/s & \pending \\ \hline
+    % Payload rate with adjacent frames & About $1\,745$\,bit/s & \pending \\ \hline
   \end{NiceTabular}
 \end{center}
 
-\subsection{Optional Tests}
-\todo{4.2 with chrono}
+\subsection{Chronometer Measurement}
+
+Then a N_string = 2000 long string was tested, checking with a chronometer live on screen and a slow motion video to capture with better accuracy the length of the transmission. 
+
+% TODO: Two screens side by side
+
+The expected length was delta t_{expected} = 11*N_{string}/2400=9,1\overline{66}s, and doing the subtraction between the end and start time we get delta t = (14.698s) - (05.532s) = 9.166 s.
