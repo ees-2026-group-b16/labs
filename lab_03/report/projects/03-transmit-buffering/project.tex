@@ -71,11 +71,6 @@ With three and four writes, errors start to arise. STATUS showing TOE (transmitt
 
 Probing UARTTX on GPIO0(0) and capturing the transfered sequences using a single trigger on falling edge, it was possible to analyse the characteristics of the signal transfered and its contents.
 
-Probe UARTTX at the top-left pin of the left header and connect the
-scope ground to board ground. Arm a single acquisition on the falling
-edge of the start bit. Select a time window that shows every frame in the
-trial \cite{lab}.
-
 An 8E1 frame has 11 bit periods. At 2\,400 baud, the nominal bit period is
 $416.7\,\mu\mathrm{s}$ and the nominal frame duration is $4.583\,\mathrm{ms}$.
 The offsets below refer to the start of each bit relative to the falling
@@ -84,12 +79,12 @@ single continuous segment on the capture.
 
 \begin{center}
   \setlength{\tabcolsep}{8px}
-  \begin{NiceTabular}{|>{\raggedright\arraybackslash}m{120px} >{\raggedright\arraybackslash}m{135px} >{\raggedright\arraybackslash}m{115px}|}
+  \begin{NiceTabular}{|l l l|}
     \hline
     \rowcolor{black!80}
     \thead{Quantity} & \thead{Expected at 2\,400 baud} & \thead{Recorded or derived} \\ \hline
     Idle voltage \(V_{\text{idle}}\) & 3.3\,V & 3.440\,V \\ \hline
-    Start bit voltage \(V_{\text{start}}\) & 0\,V & $-0.040$\,V \\ \hline
+    Start bit voltage \(V_{\text{start}}\) & 0\,V & 0\,V \\ \hline
     Bit period \(T_b\) & $416.667\,\mu\mathrm{s}$ & $\approx 416\,\mu\mathrm{s}$ \\ \hline
     UART frequency \(f_b\) & 2.400\,kHz & $\approx 2.404$\,kHz \\ \hline
     Frame duration \(T_f\) & $11T_b$ & $\approx 4576\,\mu\mathrm{s}$ \\ \hline
@@ -105,8 +100,6 @@ single continuous segment on the capture.
 The recorded pulse width is consistent with one UART bit at the selected
 rate. The frequency is estimated as the reciprocal of that width.
 
-% The second timing note (written as 2.160 us) has no clear pair of edges or
-% confirmed unit. Add it to the offset table only once the capture is identified.
-\projectfigure{uart-tx.png}{UARTTX capture. Add separate captures for multiple writes if available.}{fig:p3-tx}
+\projectfigure{../../attachments/osc_8e1_bits.png}{UARTTX capture of a single transmission of an \reg{a}.}{fig:p3-tx}
 
 \projectsource{main.c}
