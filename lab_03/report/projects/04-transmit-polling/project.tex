@@ -38,8 +38,25 @@ on-wire duration is $11N/B$ and the theoretical payload rate is $8B/11$.
 
 \subsection{Chronometer Measurement}
 
-Then a N_string = 2000 long string was tested, checking with a chronometer live on screen and a slow motion video to capture with better accuracy the length of the transmission. 
+Then a string of length $N_{\text{string}} = 2000$ was tested, checking with a chronometer live on screen and a slow motion video to capture with better accuracy the length of the transmission.
 
-% TODO: Two screens side by side
+The start and end chronometer readings are shown side by side in
+Figure~\ref{fig:p4-chronometer-start}.
 
-The expected length was delta t_{expected} = 11*N_{string}/2400=9,1\overline{66}s, and doing the subtraction between the end and start time we get delta t = (14.698s) - (05.532s) = 9.166 s.
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.38\textheight,keepaspectratio]{\projectfolder/../../attachments/start.jpeg}
+    \caption{Start of the transmission (00:00:05.532).}
+    \label{fig:p4-chronometer-start}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth,height=0.38\textheight,keepaspectratio]{\projectfolder/../../attachments/end.jpeg}
+    \caption{End of the transmission (00:00:14.698).}
+    \label{fig:p4-chronometer-end}
+  \end{minipage}
+\end{figure}
+
+The expected length was $\Delta t_{\text{expected}} = 11 N_{\text{string}} / 2400 = 9.1\overline{66}\,\text{s}$, and doing the subtraction between the end and start time we get $\Delta t = (14.698\,\text{s}) - (05.532\,\text{s}) = 9.166\,\text{s}$.
