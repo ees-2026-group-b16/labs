@@ -18,7 +18,7 @@
 #include <system.h>
 #include <altera_avalon_pio_regs.h>
 
-#define PROJECT_05
+#define PROJECT_08
 
 #ifdef PROJECT_01
 int main()
@@ -165,3 +165,54 @@ int main()
 }
 #endif
 
+#ifdef PROJECT_08
+
+#define NBIT 8
+#define NSTOPBIT 1
+#define NOPARITY 0
+#define EVENPARITY 1
+#define ODDPARITY 2
+#define PARITY NOPARITY
+#define SAMPLING_PIN NIOS_HEADER_CONN_BASE
+// #define DEBUG
+
+int main()
+{
+  int total_bits = 1 + NBIT + (PARITY != 0 ? 1 : 0) + NSTOPBIT;
+
+	int val, result = 0, cnt = 0, parity = 0;
+	while (1) {
+		IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 1);
+		val = IORD_ALTERA_AVALON_PIO_DATA(NIOS_UARTRX_BASE) & 0x01;
+		IOWR_ALTERA_AVALON_PIO_DATA(SAMPLING_PIN, 0);
+
+		if (val == 0 || cnt > 0) {
+			if (cnt == 0) {
+				cnt++;
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+				__asm__("nop");
+			}
+			else if (cnt >= total_bits) {
+				cnt = 0;
+				printf("%x - %c [PARITY: %x == %x]\n", result, result, parity, val);
+				result = 0;
+				parity = 0;
+			}
+			else {
+				result = result | (val << (cnt - 1));
+				parity = (parity ^ val) & 0x1;
+				cnt++;
+			}
+		}
+	}
+
+	return 0;
+}
+#endif
