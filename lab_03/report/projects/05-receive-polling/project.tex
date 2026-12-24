@@ -2,9 +2,9 @@
 
 \subsection{Objective and Setup}
 
-In this project the peripheral was used to receive data from the terminal emulator. Before attempting to read the `RXDATA` register, all the interrupts enables were set to 0 in the `CONTROL` register as follows:
+In this project the peripheral was used to receive data from the terminal emulator. Before attempting to read the \reg{RXDATA} register, all the interrupts enables were set to 0 in the \reg{CONTROL} register as follows:
 
-```c
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=22]
 void uart_init(unsigned int baud, bool disable_interrupts) {
   if (disable_interrupts)
     UART[CONTROL] &= ~0x15FF; // disabling ieop (12), idcts (10), ie (8), irrdy (7), itrdy (6), itmt (5), itoe (4), iroe (3), ibrk (2), ife (1), ipe (0)
@@ -13,21 +13,21 @@ void uart_init(unsigned int baud, bool disable_interrupts) {
 	printf("Divisor set to %x - %d\n", div, div);
 	UART[DIVISOR] = div;
 }
-```
+\end{codeblock}
 
-Now, in order to receive data `RRDY` flag in `STATUS` can be polled, until 1 for each char received:
+Now, in order to receive data \reg{RRDY} flag in \reg{STATUS} can be polled, until 1 for each char received:
 
-```c
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=41]
 char uart_getc() {
 	while(!(UART[STATUS] & RRDY));
 
 	return UART[RXDATA];
 }
-```
+\end{codeblock}
 
 Then, using everything together to gather multiple characters sent:
 
-```
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{hello\_world.c}},firstnumber=77]
 void prj5() {
 	uart_init(2400, false);
 
@@ -35,30 +35,26 @@ void prj5() {
 		printf("%c", uart_getc());
 	}
 }
-```
+\end{codeblock}
 
 \subsection{Expected and Observed Results}
 
 \begin{center}
   \setlength{\tabcolsep}{8px}
-  \begin{NiceTabular}{|M{110px} M{145px} L{90px}|}
+  \begin{NiceTabular}{|c c c|}
     \hline
     \rowcolor{black!80}
-    \thead{Quantity} & \thead{Expected for one isolated byte} & \thead{Observed} \\ \hline
-    Received character & Same as the terminal input & \pending \\ \hline
-    RRDY before read & 1 & \pending \\ \hline
-    RRDY after read & 0, unless another byte has arrived & \pending \\ \hline
+    \thead{Quantity} & \thead{Expected} & \thead{Observed} \\ \hline
+    Received character & Same as terminal input & Correct character \\ \hline
+    \multirow{2}{*}{STATUS before reception} & \reg{0x0060} & \reg{0x0060} \\
+     & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0} \\ \hline
+    \multirow{2}{*}{STATUS before reading RXDATA} & \reg{0x00E0} & \reg{0x00E0} \\
+     & & \statusbits{0}{1}{1}{1}{0}{0}{0}{0}{0} \\ \hline
+    \multirow{2}{*}{STATUS after reading RXDATA} & \reg{0x0060} & \reg{0x0060} \\
+     & & \statusbits{0}{0}{1}{1}{0}{0}{0}{0}{0} \\ \hline
   \end{NiceTabular}
+
+  \vspace{4px}
+  {\footnotesize Green bit cells indicate a value of 1; white cells indicate 0.
+  Only bits 8:0 are shown.}
 \end{center}
-
-\todo{Record the character and the two raw status words. Compare the
-UARTRX frame with its ASCII and parity bits.}
-
-\projectfigure{uart-rx.png}{UARTRX capture for the test character.}{fig:p5-rx}
-
-\subsection{Optional Tests}
-\todo{If attempted, record what changed when bypassing RRDY, and when
-adding a delay between reads. For the delayed test, record lost
-characters and whether ROE was set and cleared.}
-
-\projectsource{main.c}
