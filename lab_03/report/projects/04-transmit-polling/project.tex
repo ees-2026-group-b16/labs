@@ -1,16 +1,24 @@
 \section{Project 4 - String Transmission Using Polling}
 
-\todo{Add oscilloscope picture of the transmission}
+\subsection{Objective and Setup}
 
-\subsection{Method}
-Transmit the required identification string at 2\,400 baud, 8E1, with no
-flow control. Use \reg{uart\_puts} (Appendix~\ref{sec:uart-routines}) to
-call \reg{uart\_putc} for each character. Polling \reg{TRDY} allows writes
-as soon as the holding register has room, even while the previous byte is
-shifting out. For the scope capture, start at about 10\,ms/div and adjust
-the time base to fit the complete transmission \cite{lab}.
-\todo{Record the exact string and count its transmitted characters,
-including any line ending.}
+The objective of this lab was to transfer a 8E1 char string at 2400 baud. Following the specifications, TRDY must be checked before attmepting a new write to the `TXDATA` registers, therefore the following utility function was defined:
+
+```c
+void uart_putc(char c) {
+	while(!(UART[STATUS] & TRDY));
+
+	UART[TXDATA] = (unsigned char) c;
+}
+```
+
+Repeating it for the length of a null terminating C string:
+
+```c
+void uart_puts(char *s) {
+	for (; *s; s++) uart_putc(*s);
+}
+```
 
 \subsection{Expected and Observed Results}
 For $N$ characters sent in consecutive 8E1 frames at baud rate $B$, the
