@@ -59,4 +59,6 @@ void prj5() {
   Only bits 8:0 are shown.}
 \end{center}
 
-As expected all characters sent via PuTTY were received correctly, trying to flood the terminal with characters does not result in wrong characters probabily due to parity checking. Character drop count was not checked.
+As expected all characters sent via PuTTY were received correctly, trying to flood the terminal with characters does not result in wrong characters probabily due to parity checking dropping incorrectly received ones, even though package dropped percentage was not properly measured.
+
+At first, a change in STATUS was not detected before and after transmission, because readying RXDATA would immediately set RRDY to 0. Indeed, sending a character without reading RXDATA will result in RRDY being 1, up until read. This was tested by polling and printing `STATUS` without readying `RXDATA` while sending characters via PuTTY.
