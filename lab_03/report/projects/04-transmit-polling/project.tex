@@ -2,37 +2,36 @@
 
 \subsection{Objective and Setup}
 
-The objective of this lab was to transfer a 8E1 char string at 2400 baud. Following the specifications, TRDY must be checked before attmepting a new write to the `TXDATA` registers, therefore the following utility function was defined:
+The objective of this lab was to transfer a 8E1 char string at 2400 baud. Following the specifications, \reg{TRDY} must be checked before attempting a new write to the \reg{TXDATA} registers, therefore the following utility function was defined:
 
-```c
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=31]
 void uart_putc(char c) {
 	while(!(UART[STATUS] & TRDY));
 
 	UART[TXDATA] = (unsigned char) c;
 }
-```
+\end{codeblock}
 
 Repeating it for the length of a null terminating C string:
 
-```c
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=37]
 void uart_puts(char *s) {
 	for (; *s; s++) uart_putc(*s);
 }
-```
+\end{codeblock}
 
 \subsection{Expected and Observed Results}
 For $N$ characters sent in consecutive 8E1 frames at baud rate $B$, the
 on-wire duration is $11N/B$ and the theoretical payload rate is $8B/11$.
-Measured durations may include gaps between frames.
 
 \begin{center}
   \setlength{\tabcolsep}{10px}
-  \begin{NiceTabular}{|M{140px} M{120px} L{95px}|}
+  \begin{NiceTabular}{|l l l|}
     \hline
     \rowcolor{black!80}
     \thead{Quantity} & \thead{Expected} & \thead{Observed} \\ \hline
-    Terminal text & The transmitted string & \pending \\ \hline
-    Duration at 2\,400 baud & $11N/2400$\,s & \pending \\ \hline
+    Terminal text & \reg{My name is Peppe} & \reg{My name is Peppe} \\ \hline
+    Duration at 2\,400 baud & $\frac{11 \cdot 16}{2400}$\,s $= 73.\overline{33} \text{ms}$ & $\approx 73.216\ \text{ms}$ \\ \hline
     Payload rate with adjacent frames & About $1\,745$\,bit/s & \pending \\ \hline
   \end{NiceTabular}
 \end{center}
