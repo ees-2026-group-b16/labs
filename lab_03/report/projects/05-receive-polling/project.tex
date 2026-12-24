@@ -1,16 +1,41 @@
 \section{Project 5 - Character Reception Using Polling}
 
-\todo{Show picture of the transmission on the oscilloscope}
+\subsection{Objective and Setup}
 
-\subsection{Method}
-Send characters from the PC terminal at 2\,400 baud, 8E1, with no flow
-control. Poll \reg{RRDY} before reading \reg{RXDATA}. Save \reg{STATUS}
-immediately before and after the read, then print the byte and both status
-values through the JTAG UART. Use the same access sequence as
-\reg{uart\_getc} (Appendix~\ref{sec:uart-routines}), with the snapshots
-around the read and an \reg{0xFF} mask to retain the data byte.
-For a scope trace, probe UARTRX at the top-right pin of the left header and
-trigger once on the falling edge of the start bit \cite{lab}.
+In this project the peripheral was used to receive data from the terminal emulator. Before attempting to read the `RXDATA` register, all the interrupts enables were set to 0 in the `CONTROL` register as follows:
+
+```c
+void uart_init(unsigned int baud, bool disable_interrupts) {
+  if (disable_interrupts)
+    UART[CONTROL] &= ~0x15FF; // disabling ieop (12), idcts (10), ie (8), irrdy (7), itrdy (6), itmt (5), itoe (4), iroe (3), ibrk (2), ife (1), ipe (0)
+
+	unsigned int div = (uint32_t) CPU_CLOCK / baud - 1u;
+	printf("Divisor set to %x - %d\n", div, div);
+	UART[DIVISOR] = div;
+}
+```
+
+Now, in order to receive data `RRDY` flag in `STATUS` can be polled, until 1 for each char received:
+
+```c
+char uart_getc() {
+	while(!(UART[STATUS] & RRDY));
+
+	return UART[RXDATA];
+}
+```
+
+Then, using everything together to gather multiple characters sent:
+
+```
+void prj5() {
+	uart_init(2400, false);
+
+	while (1) {
+		printf("%c", uart_getc());
+	}
+}
+```
 
 \subsection{Expected and Observed Results}
 
