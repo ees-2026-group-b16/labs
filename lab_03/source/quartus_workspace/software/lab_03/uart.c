@@ -19,8 +19,8 @@ void uart_print_debug(uart_state_t *p)
         UART[RXDATA], UART[STATUS], UART[CONTROL], UART[DIVISOR]);
 }
 
-void uart_init(unsigned int baud, bool disable_polling) {
-  if (disable_polling)
+void uart_init(unsigned int baud, bool disable_interrupts) {
+  if (disable_interrupts)
     UART[CONTROL] &= ~0x15FF; // disabling ieop (12), idcts (10), ie (8), irrdy (7), itrdy (6), itmt (5), itoe (4), iroe (3), ibrk (2), ife (1), ipe (0)
 
 	unsigned int div = (uint32_t) CPU_CLOCK / baud - 1u;

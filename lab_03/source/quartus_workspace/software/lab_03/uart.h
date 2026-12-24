@@ -34,7 +34,7 @@ typedef struct {
 
 void uart_snapshot(uart_state_t *p);
 void uart_print_debug(uart_state_t *p);
-void uart_init(unsigned int baud, bool disable_polling);
+void uart_init(unsigned int baud, bool disable_interrupts);
 void uart_putc(char c);
 void uart_puts(char *s);
 char uart_getc();
