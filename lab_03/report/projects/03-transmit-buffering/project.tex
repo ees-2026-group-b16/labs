@@ -61,9 +61,16 @@ Moreover, \reg{GPIO1(0)} was used to correctly measure the delay between the tri
   Only bits 8:0 are shown.}
 \end{center}
 
-After one write, the character was correctly received on the terminal emulator without errors, the exit status is `0x40` indicating T
+After one write, the character was correctly received on the terminal emulator without errors, the exit status showing the UART ready for a next transfer.
+
+With two writes the situation changes, showing STATUS equal to 0x00. Indicating UART both not ready to transfer and having the TXDATA register full, but no errors. Both characters were received correctly on the terminal emulator.
+
+With three and four writes, errors start to arise. STATUS showing TOE (transmitter overrun error) and consequentially E (OR of all error bits) bits active, indicating that the third or fourth data assignment ended up overwriting the `TXDATA` register before its data could be moved to the shift register (while `TRDY` was 0). Only the first and last characters showed on the terminal emulator.
 
 \subsection{Oscilloscope Measurements}
+
+Probing UARTTX on GPIO0(0) and capturing the transfered sequences using a single trigger on falling edge, it was possible to analyse the characteristics of the signal transfered and its contents.
+
 Probe UARTTX at the top-left pin of the left header and connect the
 scope ground to board ground. Arm a single acquisition on the falling
 edge of the start bit. Select a time window that shows every frame in the
@@ -77,14 +84,21 @@ single continuous segment on the capture.
 
 \begin{center}
   \setlength{\tabcolsep}{8px}
-  \begin{NiceTabular}{|M{120px} M{135px} L{115px}|}
+  \begin{NiceTabular}{|>{\raggedright\arraybackslash}m{120px} >{\raggedright\arraybackslash}m{135px} >{\raggedright\arraybackslash}m{115px}|}
     \hline
     \rowcolor{black!80}
     \thead{Quantity} & \thead{Expected at 2\,400 baud} & \thead{Recorded or derived} \\ \hline
-    Idle and start voltage & Logic high and logic low & \pending \\ \hline
-    Start, LSB, MSB offset ($\mu$s) & $0$, $416.7$, $3333.3$ & \pending \\ \hline
-    Parity and stop offset ($\mu$s) & $3750.0$, $4166.7$ & \pending \\ \hline
-    Bit period and frequency & $416.7\,\mu$s and $2.4$\,kHz & about $416\,\mu$s (noted), $2.404$\,kHz (derived) \\ \hline
+    Idle voltage \(V_{\text{idle}}\) & 3.3\,V & 3.440\,V \\ \hline
+    Start bit voltage \(V_{\text{start}}\) & 0\,V & $-0.040$\,V \\ \hline
+    Bit period \(T_b\) & $416.667\,\mu\mathrm{s}$ & $\approx 416\,\mu\mathrm{s}$ \\ \hline
+    UART frequency \(f_b\) & 2.400\,kHz & $\approx 2.404$\,kHz \\ \hline
+    Frame duration \(T_f\) & $11T_b$ & $\approx 4576\,\mu\mathrm{s}$ \\ \hline
+    Transmission latency \(\Delta t\) & Implementation-dependent & 2.16\,$\mu$s \\ \hline
+    Start bit offset \(t_{\text{start}}\) & $\Delta t$ & 2.16\,$\mu$s \\ \hline
+    LSB offset \(t_{\text{LSB}}\) & $\Delta t + T_b$ & 418.16\,$\mu$s \\ \hline
+    MSB offset \(t_{\text{MSB}}\) & $\Delta t + 8T_b$ & 3330.16\,$\mu$s \\ \hline
+    Parity bit offset \(t_P\) & $\Delta t + 9T_b$ & 3746.16\,$\mu$s \\ \hline
+    Stop bit offset \(t_{\text{stop}}\) & $\Delta t + 10T_b$ & 4162.16\,$\mu$s \\ \hline
   \end{NiceTabular}
 \end{center}
 
