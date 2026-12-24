@@ -29,12 +29,12 @@ register write.
 A utility function \reg{uart\_init(unsigned int baud)} was defined to directly set the divisor before the start of each of the following projects.
 
 \begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}}]
-#define CPU_CLOCK	50000000u
+#define CPU_CLOCK 50000000u
 
 void uart_init(unsigned int baud) {
-	unsigned int div = (uint32_t) CPU_CLOCK / baud - 1u;
-	printf("Divisor set to %x - %d\n", div, div);
-	UART[DIVISOR] = div;
+  unsigned int div = (uint32_t) CPU_CLOCK / baud - 1u;
+  printf("Divisor set to %x - %d\n", div, div);
+  UART[DIVISOR] = div;
 }
 \end{codeblock}
 

@@ -4,19 +4,20 @@
 
 The objective of this lab was to transfer a 8E1 char string at 2400 baud. Following the specifications, \reg{TRDY} must be checked before attempting a new write to the \reg{TXDATA} registers, therefore the following utility function was defined:
 
-\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=31]
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=30]
 void uart_putc(char c) {
-	while(!(UART[STATUS] & TRDY));
+  while (!(UART[STATUS] & TRDY));
 
-	UART[TXDATA] = (unsigned char) c;
+  UART[TXDATA] = (unsigned char) c;
 }
 \end{codeblock}
 
 Repeating it for the length of a null terminating C string:
 
-\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=37]
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=36]
 void uart_puts(char *s) {
-	for (; *s; s++) uart_putc(*s);
+  for (; *s; s++)
+    uart_putc(*s);
 }
 \end{codeblock}
 

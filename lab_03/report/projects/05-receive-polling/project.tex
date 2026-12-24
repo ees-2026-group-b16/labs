@@ -4,14 +4,14 @@
 
 In this project the peripheral was used to receive data from the terminal emulator. Before attempting to read the \reg{RXDATA} register, all the interrupts enables were set to 0 in the \reg{CONTROL} register as follows:
 
-\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=22]
+\begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=21]
 void uart_init(unsigned int baud, bool disable_interrupts) {
   if (disable_interrupts)
     UART[CONTROL] &= ~0x15FF; // disabling ieop (12), idcts (10), ie (8), irrdy (7), itrdy (6), itmt (5), itoe (4), iroe (3), ibrk (2), ife (1), ipe (0)
 
-	unsigned int div = (uint32_t) CPU_CLOCK / baud - 1u;
-	printf("Divisor set to %x - %d\n", div, div);
-	UART[DIVISOR] = div;
+  unsigned int div = (uint32_t) CPU_CLOCK / baud - 1u;
+  printf("Divisor set to %x - %d\n", div, div);
+  UART[DIVISOR] = div;
 }
 \end{codeblock}
 
@@ -19,9 +19,9 @@ Now, in order to receive data \reg{RRDY} flag in \reg{STATUS} can be polled, unt
 
 \begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}},firstnumber=41]
 char uart_getc() {
-	while(!(UART[STATUS] & RRDY));
+  while (!(UART[STATUS] & RRDY));
 
-	return UART[RXDATA];
+  return UART[RXDATA];
 }
 \end{codeblock}
 
@@ -29,11 +29,11 @@ Then, using everything together to gather multiple characters sent:
 
 \begin{codeblock}[title={\raggedright\footnotesize\texttt{hello\_world.c}},firstnumber=77]
 void prj5() {
-	uart_init(2400, false);
+  uart_init(2400, false);
 
-	while (1) {
-		printf("%c", uart_getc());
-	}
+  while (1) {
+    printf("%c", uart_getc());
+  }
 }
 \end{codeblock}
 
@@ -58,3 +58,5 @@ void prj5() {
   {\footnotesize Green bit cells indicate a value of 1; white cells indicate 0.
   Only bits 8:0 are shown.}
 \end{center}
+
+As expected all characters sent via PuTTY were received correctly, trying to flood the terminal with characters does not result in wrong characters probabily due to parity checking. Character drop count was not checked.

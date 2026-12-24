@@ -6,10 +6,9 @@ In order to inspect the hardware UART registers, the
 \reg{uart\_print\_debug()} utility was used:
 
 \begin{codeblock}[title={\raggedright\footnotesize\texttt{uart.c}}]
-void uart_print_debug()
-{
+void uart_print_debug() {
   printf("RXDATA: %x == 0\nSTATUS: %x\nCONTROL: %x\nDIVISOR: %x\n",
-        UART[RXDATA], UART[STATUS], UART[CONTROL], UART[DIVISOR]);
+         UART[RXDATA], UART[STATUS], UART[CONTROL], UART[DIVISOR]);
 }
 \end{codeblock}
 

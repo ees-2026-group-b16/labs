@@ -10,12 +10,20 @@ performed through the \reg{UART} pointer, which maps the peripheral at
 macros in the header.
 
 \reg{uart\_snapshot} copies the four readable registers into a
-\reg{uart\_state\_t} structure. \reg{uart\_print\_debug} prints either a saved
-snapshot or the live register values through \texttt{printf}.
+\reg{uart\_state\_t} structure.
+
+\reg{uart\_print\_debug} prints either a saved snapshot or the live register
+values through \texttt{printf}.
+
 \reg{uart\_init} optionally disables UART interrupts and programs the divisor
-from the requested baud rate. \reg{uart\_putc} and \reg{uart\_puts} poll
-\reg{TRDY} before writing data, while \reg{uart\_getc} polls \reg{RRDY} before
-reading \reg{RXDATA}.
+from the requested baud rate.
+
+\reg{uart\_putc} polls \reg{TRDY} before writing a character to \reg{TXDATA}.
+
+\reg{uart\_puts} calls \reg{uart\_putc} repeatedly to transmit a
+null-terminated string.
+
+\reg{uart\_getc} polls \reg{RRDY} before reading \reg{RXDATA}.
 
 \lstinputlisting[
   style=codeblockstyle,

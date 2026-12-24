@@ -4,7 +4,7 @@
 In order to send data via the configured peripheral data can be written to the \reg{TXDATA} register, using
 
 \begin{codeblock}
-	UART[TXDATA] = (unsigned char) 'a';
+UART[TXDATA] = (unsigned char) 'a';
 \end{codeblock}
 
 During this project one, two and three consecutive writes were attempted. Checking with an oscilloscope the sent frames and again with PuTTY the received payload.
@@ -12,10 +12,10 @@ During this project one, two and three consecutive writes were attempted. Checki
 Moreover, \reg{GPIO1(0)} was used to correctly measure the delay between the triggering event and the actual register write:
 
 \begin{codeblock}
-	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0); // GPIO1(0)
-	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 1);
-	UART[TXDATA] = (unsigned char) 'b';
-	IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0);
+IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0); // GPIO1(0)
+IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 1);
+UART[TXDATA] = (unsigned char) 'b';
+IOWR_ALTERA_AVALON_PIO_DATA(NIOS_HEADER_CONN_BASE, 0);
 \end{codeblock}
 
 \subsection{Terminal Output and Status Flags}
