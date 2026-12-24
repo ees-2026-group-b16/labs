@@ -42,21 +42,20 @@ on-wire duration is $11N/B$ and the theoretical payload rate is $8B/11$.
 Then a string of length $N_{\text{string}} = 2000$ was tested, checking with a chronometer live on screen and a slow motion video to capture with better accuracy the length of the transmission.
 
 The start and end chronometer readings are shown side by side in
-Figure~\ref{fig:p4-chronometer-start}.
+Figure~\ref{fig:p4-chronometer}.
 
-\begin{center}
+\begin{figure}[htbp]
+  \centering
   \begin{minipage}[t]{0.34\linewidth}
     \centering
     \includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{\projectfolder/../../attachments/start.jpeg}
-    \captionof{figure}{Start of the transmission (00:00:05.532).}
-    \label{fig:p4-chronometer-start}
   \end{minipage}\hspace{0.02\linewidth}%
   \begin{minipage}[t]{0.34\linewidth}
     \centering
     \includegraphics[width=\linewidth,height=0.20\textheight,keepaspectratio]{\projectfolder/../../attachments/end.jpeg}
-    \captionof{figure}{End of the transmission (00:00:14.698).}
-    \label{fig:p4-chronometer-end}
   \end{minipage}
-\end{center}
+  \caption{Chronometer readings for the 2\,000-character transmission: start at 00:00:05.532 (left) and end at 00:00:14.698 (right).}
+  \label{fig:p4-chronometer}
+\end{figure}
 
 The expected length was $\Delta t_{\text{expected}} = 11 N_{\text{string}} / 2400 = 9.1\overline{66}\,\text{s}$, and doing the subtraction between the end and start time we get $\Delta t = (14.698\,\text{s}) - (05.532\,\text{s}) = 9.166\,\text{s}$.
