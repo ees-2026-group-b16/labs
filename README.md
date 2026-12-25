@@ -8,9 +8,9 @@ This repository contains both the lab source code and finalized reports for the 
 
 ## Reports
 
-The PDFs for the reports are available at `lab_0X/report/lab_0X_report.pdf`, along with their source. Here is a list for quick access:
-- [X] [Lab 1 Report](./lab_01/report/lab_01_report.pdf)
-- [X] [Lab 2 Report](./lab_02/report/lab_02_report.pdf)
-- [X] [Lab 3 Report](./lab_03/report/lab_03_report.pdf)
-- [ ] [Lab 4 Report](./lab_04/report/lab_04_report.pdf)
-- [ ] [Lab 5 Report](./lab_05/report/lab_05_report.pdf)
+The PDFs for the reports are available at `lab_0X/report/labX_groupB16.pdf`, along with their source. Here is a list for quick access:
+- [X] [Lab 1 Report](./lab_01/report/lab1_groupB16.pdf)
+- [X] [Lab 2 Report](./lab_02/report/lab2_groupB16.pdf)
+- [X] [Lab 3 Report](./lab_03/report/lab3_groupB16.pdf)
+- [ ] [Lab 4 Report](./lab_04/report/lab4_groupB16.pdf)
+- [ ] [Lab 5 Report](./lab_05/report/lab5_groupB16.pdf)
